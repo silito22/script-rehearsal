@@ -66,6 +66,7 @@ dialog .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr)
 dialog button{background:var(--rose)}dialog button.main{background:var(--red);color:#fff}
 dialog .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #found{margin:10px 0;font-weight:600}
+#who{border:0;padding:0;margin:10px 0}#who legend{font-weight:600;padding:0;margin-bottom:4px}#who label{align-items:flex-start;padding:8px 0;border-top:1px solid #e6d3d6}#who input{accent-color:var(--red)}#who small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 #drop{border:2px dashed #bb979d;border-radius:6px;padding:12px;margin-bottom:12px}
 #drop.over{background:var(--rose)}
 #sum li{margin-bottom:12px}
@@ -112,7 +113,7 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <div class="row"><label>Title<input type="text" id="e-title"></label><label>Accent<select id="e-lang"><option value="en-US">American</option><option value="en-GB">British</option><option value="en-IE">Irish</option><option value="en-AU">Australian</option><option value="en-CA">Canadian</option><option value="en-IN">Indian</option><option value="en-ZA">South African</option><option value="es-ES">Spanish-language script</option></select></label></div>
 <div id="drop"><label for="e-file">Upload a PDF or a text file, or drop it here</label><br><input type="file" id="e-file" accept=".pdf,.txt,.fountain,.md,application/pdf,text/plain"></div>
 <label for="e-text">Or paste the text. Write each line as “NAME: text”, or the name in capitals with the line below it.</label>
-<textarea id="e-text" spellcheck="false"></textarea><div id="found" role="status"></div>
+<textarea id="e-text" spellcheck="false"></textarea><div id="found" role="status"></div><fieldset id="who" hidden><legend>Who speaks in this script? Untick anything that isn’t a character.</legend><div id="who-l"></div></fieldset>
 <div class="foot"><button id="e-save" class="main">Save and rehearse</button><button id="e-cancel">Cancel</button><button id="e-del">Delete script</button></div></dialog>
 <dialog id="sum-d" aria-labelledby="st"><h2 id="st"></h2><ol id="sum"></ol><div class="foot"><button id="r-fail" class="main">Run only the missed lines</button><button id="r-close">Close</button></div></dialog>
 
@@ -126,30 +127,56 @@ const cap=s=>/\p{Lu}/u.test(s)&&!/\p{Ll}/u.test(s.replace(/\([^)]*\)/g,''));
 const words4=s=>s.trim().split(/\s+/).length<=4;
 const INL=/^([\p{L}][\p{L}\d .,'’ªº&\/-]{0,34}?)\s*(\([^)]*\))?\s*(?::|\.\s*[-–—]+|\s[–—])\s*(.*)$/u;
 const DOT=/^([\p{Lu}][\p{Lu}\d '’ªº-]{1,28})(\s*\([^)]*\))?(?:\.\s+|\t+|\s{2,})(\S.*)$/u;
+// Apartados que no son personajes: SETTING, AT RISE / @RISE, CHARACTERS, TIME...
+const CASTL=/^(?:(?:THE\s+)?(?:CHARACTERS?|CAST|PERSONAJES|REPARTO|DRAMATIS PERSON(?:AE|Æ))(?:\s+(?:LIST|OF CHARACTERS|DESCRIPTIONS?|BREAKDOWN))?|CAST OF CHARACTERS|LIST OF CHARACTERS)$/i;
+const LAB=/^(?:(?:AT|@)?\s*(?:THE\s+)?(?:RISE|CURTAIN|OPEN|START)(?:\s+OF\s+(?:CURTAIN|SCENE))?|(?:THE\s+)?(?:SETTINGS?|SET|TIME|PLACE|TIME (?:AND|&) PLACE|SETTING (?:AND|&) TIME|LOCATIONS?|PERIOD|YEAR|SYNOPSIS|LOGLINE|SUMMARY|PREMISE|BACKGROUND|CONTEXT|SITUATION|GIVEN CIRCUMSTANCES|(?:(?:AUTHOR|PLAYWRIGHT|WRITER|DIRECTOR|PRODUCTION|CASTING)(?:['’]?S)?\s+)?NOTES?|TITLE|GENRE|TONE|STYLE|RUNNING TIME|DURATION|LENGTH|AUTHOR|WRITER|PLAYWRIGHT|DIRECTOR|(?:WRITTEN |DIRECTED |ADAPTED )?BY|BASED ON|DRAFT|REVISED|VERSION|DATE|CONTACT|E-?MAIL|PHONE|TEL|WEBSITE|COPYRIGHT|PROJECT|ROLES?|SIDES?|PAGES?|PROPS|COSTUMES?|WARDROBE|LIGHTS?|LIGHTING|SOUNDS?|SFX|FX|MUSIC|TRANSITION|STAGE DIRECTIONS?|DESCRIPTION|ACTION|PAUSE|BEAT|SILENCE|WARNING|CONTENT WARNING|LUGAR|TIEMPO|[EÉ]POCA|AMBIENTACI[OÓ]N|SINOPSIS|NOTAS?))$/i;
+const label=s=>{const m=s.replace(/^@\s*/,'@').match(/^([^:–—]{2,34}?)\s*(?:[:–—]+|\s-+\s|\.\s*[-–—]+|\.?$)\s*(.*)$/);if(!m)return null;const k=m[1].replace(/\s+/g,' ').trim();return CASTL.test(k)?{cast:true,rest:m[2]}:LAB.test(k)?{rest:m[2],caps:cap(k),sep:/[:–—-]/.test(s.slice(m[1].length,m[1].length+4))}:null};
+// «30s, a lawyer», «(late 20s)», «female, 40»: descripción de un personaje, no una réplica
+const DESC=/^[\s(,.–—-]*(?:(?:in (?:his|her|their) )?(?:early|mid|late)?[\s-]*(?:to[\s-]*late)?[\s-]*(?:\d0['’]?s|teens|twenties|thirties|forties|fifties|sixties|seventies)\b|(?:aged?\s*)?\d{1,2}\s*(?:[-–]\s*\d{1,2})?\s*(?:[,.;)]|$|years?\b|yrs?\b|y\/?o\b)|(?:fe)?male\b|m\s*\/\s*f\b|any (?:gender|age)\b|(?:an?|the)\s+(?:[\w-]+\s+){0,3}(?:man|woman|boy|girl|guy|person|lawyer|attorney|doctor)\b)/i;
+const NAME1=/^@?\s*([\p{Lu}][\p{L}\d.'’-]*(?:\s+[\p{Lu}][\p{L}\d.'’-]*){0,3})\s*(?=$|[,(:–—\/]|\s-|\.\s|\s{2,})/u;
 function parse(src){
- const L=src.replace(/\r\n?/g,'\n').split('\n').map(s=>s.replace(/\u00a0/g,' ').trim()).map(s=>/^\d{1,4}\s*[.\-]?$|^\((MORE|CONTIN\w*|SIGUE|M[AÁ]S)\)$/i.test(s)?null:s).filter(s=>s!==null);
+ const L=src.replace(/\r\n?/g,'\n').split('\n').map(s=>s.replace(/\u00a0/g,' ').trim()).map(s=>/^\d{1,4}\s*[.\-]?$|^\((MORE|CONTIN\w*|SIGUE|M[AÁ]S)\)$|^\(?CONTINUED:?\)?(?:\s*\(\d+\))?$/i.test(s)?null:s).filter(s=>s!==null);
  const cueLike=s=>cap(s)&&s.length<=44&&words4(clean(s))&&clean(s).length>1&&!/[.!?…:,]$/.test(s.replace(/\([^)]*\)/g,'').trim())&&!SCENE.test(s)&&!NOT.test(s)&&!/^[(¡¿«"-]/.test(s);
  const cnt={},dot={},inl={};const up=(o,k)=>o[k]=(o[k]||0)+1;
  L.forEach(s=>{if(!s)return;if(cueLike(s))up(cnt,clean(s));let m=s.match(INL);if(m)up(inl,clean(m[1]));m=s.match(DOT);if(m)up(dot,clean(m[1]))});
- const out=[];let cur=null,blank=true;const capsDoc=L.filter(s=>{const m=s.match(INL);return m&&cap(m[1])}).length>1||Object.values(cnt).some(n=>n>1);
- const say=(who,t)=>{cur={t:'line',who,text:t||''};out.push(cur)};
+ const out=[],decl=new Set();let cur=null,blank=true,front=false,spoke=false;const inDecl=k=>[...decl].some(d=>d===k||k.split(' ').every(w=>d.split(' ').includes(w)));const capsDoc=L.filter(s=>{const m=s.match(INL);return m&&cap(m[1])}).length>1||Object.values(cnt).some(n=>n>1);
+ const say=(who,t)=>{spoke=true;front=false;cur={t:'line',who,text:t||''};out.push(cur)};
  for(let i=0;i<L.length;i++){const s=L[i];
   if(!s){if(cur&&cur.text)cur=null;blank=true;continue}
   const wasBlank=blank;blank=false;
+  const lb=label(s);
+  if(lb&&!(cur&&!wasBlank&&!(lb.caps&&lb.sep))&&!(cur&&!cur.text)&&(lb.cast||lb.sep||cap(s)||s[0]==='@'||!spoke)){front=!!lb.cast;cur=null;out.push({t:'dir',text:s,lab:1});continue}
+  // Lista de personajes: cada entrada es una descripción hasta que un nombre ya visto vuelve a salir (ahí empieza el diálogo)
+  if(front&&!SCENE.test(s)){const nm=s.match(NAME1),k=nm&&clean(nm[1]),rest=nm?s.slice(nm[0].length).replace(/^[\s:.,–—-]+/,''):'';
+   const isCue=nm&&(cueLike(s)||INL.test(s)||DOT.test(s));
+   if(!(isCue&&inDecl(k)&&!DESC.test(rest))){if(nm&&(cap(nm[1])||rest||s.length<24))decl.add(k);out.push({t:'dir',text:s});continue}front=false}else front=false;
+  if(!spoke){const nm=s.match(NAME1);if(nm&&words4(nm[1])){const rest=s.slice(nm[0].length).replace(/^[\s:–—-]+/,'');if(rest&&DESC.test(rest)&&!/^\([^)]*\)\s*\S/.test(rest)){decl.add(clean(nm[1]));out.push({t:'dir',text:s});continue}}
+   if(/^(?:(?:written|adapted|a (?:short )?play|a (?:ten|10)-minute play)\s+)?by\b/i.test(L[i+1]||L[i+2]||'')&&cap(s)){out.push({t:'dir',text:s});continue}}
   if(SCENE.test(s)&&(cap(s)||s.length<50)&&!(cur&&!wasBlank&&!cap(s))){out.push({t:'scene',text:s});cur=null;continue}
   let m=s.match(INL);
   if(m&&words4(m[1])&&!NOT.test(m[1])){const k=clean(m[1]);
-   if(cap(m[1])||inl[k]>1||(/^\p{Lu}/u.test(m[1])&&(!cur||wasBlank||(!capsDoc&&cur.inl))&&m[3]&&/:/.test(s.slice(0,m[0].length-m[3].length)))){say(k,((m[2]||'')+' '+m[3]).trim());cur.inl=1;continue}}
+   if(cap(m[1])||inl[k]>1||(/^\p{Lu}/u.test(m[1])&&(!cur||wasBlank||(!capsDoc&&cur.inl))&&m[3]&&!DESC.test(m[3])&&/:/.test(s.slice(0,m[0].length-m[3].length)))){const glue=!!cur&&!wasBlank;say(k,((m[2]||'')+' '+m[3]).trim());cur.inl=1;cur.glue=glue;continue}}
   m=s.match(DOT);
   if(m&&words4(m[1])&&!NOT.test(s)&&(dot[clean(m[1])]>1||cnt[clean(m[1])]>0||inl[clean(m[1])]>0)){say(clean(m[1]),((m[2]||'').trim()+' '+m[3]).trim());continue}
   if(cueLike(s)){const k=clean(s),nx=L[i+1];if((wasBlank||!cur)?(nx||cnt[k]>1):cnt[k]>1){say(k,'');const p=s.match(/\((?!V\.?O|O\.?S|O\.?C|CONT|OFF)[^)]*\)/i);if(p)cur.text=p[0]+' ';continue}}
   if(cur){cur.text=(cur.text+' '+s).trim();continue}
   const last=out[out.length-1];
+  if(last&&last.t==='line'&&/[\p{L}\d,;’']$/u.test(last.text)&&(/^[\p{Ll}]/u.test(s)||/[,;]$/.test(last.text)&&!/^\(/.test(s)||/^I(?:['’]\w+)?\s/.test(s))){last.text+=' '+s;cur=last;continue}
   if(last&&last.t==='dir'&&!wasBlank)last.text+=' '+s;else out.push({t:'dir',text:s});
  }
- out.forEach(x=>delete x.inl);
- return out.filter(x=>x.t!=='line'||spoken(x.text)||x.text).map(x=>x.t==='line'&&!spoken(x.text)?{t:'dir',text:x.who+' '+x.text}:x);
-}
+  const res=out.filter(x=>x.t!=='line'||spoken(x.text)||x.text).map(x=>x.t==='line'&&!spoken(x.text)?{t:'dir',text:x.who+' '+x.text}:x);
+ res.decl=decl;return res}
+// Deduce el reparto: cuánto habla cada nombre, si está en la lista de personajes y si alguien lo menciona.
+function guess(items){const n=cast(items),names=Object.keys(n),tot=names.reduce((a,k)=>a+n[k],0),decl=[...(items.decl||[])],esc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const isDecl=k=>decl.some(d=>d===k||k.split(' ').every(w=>d.split(' ').includes(w))||d.split(' ').every(w=>k.split(' ').includes(w))),listed=names.some(isDecl);
+ const firstReal=items.findIndex(x=>x.t==='line'&&(n[x.who]>1||isDecl(x.who)));
+ return names.map(k=>{const at=items.findIndex(x=>x.who===k),seen=()=>items.some((x,i)=>i!==at&&(x.t==='dir'?new RegExp('(^|[^\\p{L}])'+esc(k)+'($|[^\\p{L}])','iu').test(x.text):x.t==='line'&&x.who!==k&&k.split(' ').length===1&&new RegExp('(^|[^\\p{L}])'+esc(k[0]+k.slice(1).toLowerCase())+'($|[^\\p{L}])','u').test(x.text)));
+  const few=n[k]===1||n[k]===2&&tot>30;
+  const real=isDecl(k)||!few||tot<6&&!listed&&at>=firstReal||!(at<firstReal)&&seen();
+  return{who:k,n:n[k],real,sample:spoken(items[at].text)}})}
+// Lo que no es un personaje vuelve a ser acotación, o se une a la réplica de la que se separó.
+function refine(items,skip){const no=new Set(skip||guess(items).filter(g=>!g.real).map(g=>g.who)),out=[];
+ for(const x of items){if(x.t!=='line'||!no.has(x.who)){out.push(x.t==='line'?{...x}:x);continue}const l=out[out.length-1],t=x.who+(x.inl?': ':' ')+x.text;if(x.glue&&l&&l.t==='line')l.text+=' '+x.who[0]+x.who.slice(1).toLowerCase()+': '+x.text;else out.push({t:'dir',text:t})}return out}
 const spoken=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[*_]/g,'').replace(/\s+/g,' ').trim();
 const cast=it=>{const m={};it.forEach(x=>{if(x.t==='line')m[x.who]=(m[x.who]||0)+1});return m};
 // --- números en letra (español), porque el reconocedor suele devolver cifras
@@ -201,11 +228,11 @@ function early(exp,said,o){if(said.length<3)return null;const r=align(exp,said,{
 function faults(ops){const g=[];let c=null;for(const x of ops){if(x.op==='ok'){c=null;continue}if(!c)g.push(c={e:[],s:[]});if(x.e)c.e.push(x.e);if(x.s)c.s.push(x.s)}
  return g.map(c=>({e:c.e.join(' '),s:c.s.join(' ')}))}
 const tell=f=>f.e&&f.s?`You said “${f.s}”. It’s “${f.e}”.`:f.e?`You skipped “${f.e}”.`:`You added “${f.s}”.`;
-return{parse,cast,spoken,toks,align,early,faults,tell,num}})();
+return{parse,guess,refine,cast,spoken,toks,align,early,faults,tell,num}})();
 </script>
 <script>
 {
-const $=i=>document.getElementById(i),{parse,cast,spoken,toks,align,early,faults,tell}=Core;
+const $=i=>document.getElementById(i),{parse,guess,refine,cast,spoken,toks,align,early,faults,tell}=Core;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const DEMO=`SCENE 1. THE KITCHEN, NIGHT
 
@@ -261,8 +288,14 @@ async function speak(text,who,lang=P.lang){
   await cancelable(f=>{tts.speak(text.slice(0,2000),{voice:v.id.slice(7),rate:C.rate,language:lang}).then(()=>f(),e=>{ok=e&&(e.code==='stopped'||e.code==='not_granted');if(e&&e.reason==='viewer_stopped'&&playing)setTimeout(pause);if(e&&e.code==='not_granted')warn('Claude voices are turned off for this page. Pick another voice for '+(who||'the prompter')+'.');f()});return()=>tts.stop().catch(()=>{})});
   if(ok)return}
  if(!syn||!voices.length){loadVoices();if(!voices.length){warn('This browser has no voices installed. Open the page in Chrome, Edge or Safari on a computer, or install voices in your system settings.');await wait(Math.min(6000,text.length*60));return}}
- for(const c of chunks(text)){const r=await cancelable(f=>{const u=new SpeechSynthesisUtterance(c);u.lang=v.v?v.v.lang:lang;if(v.v)u.voice=v.v;u.pitch=v.pitch;u.rate=C.rate;u.onend=()=>f();u.onerror=()=>f();window._u=u;
-   const t=setTimeout(()=>{hush();f()},5000+c.length*170/C.rate);if(syn.paused)syn.resume();syn.speak(u);return()=>{clearTimeout(t);hush()}});if(r==='stop')return}
+ for(const c of chunks(text)){let rest=c;
+  for(let tries=0;rest.trim()&&tries<4;tries++){let heard=-1,t0=Date.now();const now=rest;
+   const r=await cancelable(f=>{const u=new SpeechSynthesisUtterance(now);u.lang=v.v?v.v.lang:lang;if(v.v)u.voice=v.v;u.pitch=v.pitch;u.rate=C.rate;u.onstart=()=>{t0=Date.now()};u.onboundary=e=>{if(!e.name||e.name==='word')heard=Math.max(heard,e.charIndex)};u.onend=()=>f('end');u.onerror=()=>f('error');window._u=u;
+    const t=setTimeout(()=>{hush();f('late')},8000+now.length*250/C.rate);if(syn.paused)syn.resume();syn.speak(u);return()=>{clearTimeout(t);hush()}});
+   if(r==='stop')return;if(r==='late')break;
+   const lastWord=now.trimEnd().search(/\S+$/),full=heard>=0?heard>=lastWord:Date.now()-t0>=now.length*38/C.rate;
+   if(full||now.length<8&&r==='end')break;
+   if(heard>0)rest=now.slice(heard);if(await wait(250)==='stop')return}}
 }
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
@@ -278,7 +311,7 @@ let ac;function tone(good){try{ac=ac||new AudioContext();ac.resume();const t=ac.
 
 // ---------- escucha ----------
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let engine=SR?'web':'none',lastSpoken='',feed=null,dictOn=false;
+let micFree=Promise.resolve(),engine=SR?'web':'none',lastSpoken='',feed=null,dictOn=false;
 function startDict(){if(dictOn||!dict)return;dictOn=true;dict.start({language:P.lang}).catch(e=>{dictOn=false;micFail(e&&e.code)})}
 function micFail(code){const wasWeb=engine==='web';
  if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press “Resume” to turn it on.')}
@@ -288,13 +321,13 @@ function joinRes(rs){let t='';for(const r of rs){const x=r[0].transcript.trim();
 // onText(texto) con todo lo dicho hasta ahora; devuelve la función para dejar de escuchar
 function hear(onText){
  if(engine==='dict'){let fin='';feed=(k,t)=>{if(k==='f'){if(!fin&&echo(t))return;fin+=t;onText(fin)}else if(t)onText(fin+' '+t)};return()=>{feed=null}}
- let on=true,pre='',now='',rec,fails=0;
+ let on=true,pre='',now='',rec,fails=0,free;
  const go=()=>{rec=new SR();rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
   rec.onresult=e=>{if(!on)return;fails=0;now=joinRes([...e.results]);onText((pre+' '+now).trim())};
   rec.onerror=e=>{if(!on)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){on=false;micFail(e.error)}else if(e.error==='network'&&++fails>2){on=false;micFail('no connection to speech recognition')}};
-  rec.onend=()=>{if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on)go()},120)}};
+  rec.onend=()=>{free&&free();if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on)go()},120)}};
   try{rec.start()}catch{setTimeout(()=>{if(on)go()},300)}};
- go();return()=>{on=false;try{rec.abort()}catch{}}}
+ go();return()=>{on=false;micFree=new Promise(ok=>{free=ok;setTimeout(ok,1500)});try{rec.abort()}catch{free()}}}
 const echo=t=>{const a=toks(t,P.lang),b=toks(lastSpoken,P.lang);return a.length>2&&align(b,a,{lang:P.lang,prefix:true}).errs<a.length*.3};
 function listen(text){
  const names=new Set(roles.flatMap(r=>toks(r,P.lang).map(x=>x.k))),o={strict:+C.strict,lang:P.lang,names},exp=toks(text,P.lang);
@@ -322,7 +355,7 @@ async function mine(x,i,id){
   if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
   stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
-  session('play-and-record');const r=await listen(x.text);if(IOS)await wait(300);session('playback');if(id!==run||r==='stop')return;
+  session('play-and-record');const r=await listen(x.text);await micFree;session('playback');if(IOS)await wait(350);if(id!==run||r==='stop')return;
   if(r.why==='skip')return;
   if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
   if(C.fault==='off')return;
@@ -396,17 +429,19 @@ for(const m of ['listen','gap','tap'])$('m-'+m).onchange=()=>{const p=playing;if
 for(const k of ['gap','sil','rate'])$('s-'+k).oninput=e=>setC(k,+e.target.value);
 for(const k of ['fault','strict','show'])$('s-'+k).onchange=e=>{setC(k,e.target.value);if(k==='show')drawSheet()};
 for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).onchange=e=>setC(k,e.target.checked);
-function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=parse(P.text);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
+function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=refine(parse(P.text),P.skip);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
  $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;$('play').textContent='Start';ready()}
 $('lib').onchange=e=>open(e.target.value);
 
 // ---------- añadir y editar ----------
 let ed=null,arm=0;
-function edit(p){if(playing)pause();ed=p;arm=0;$('dt').textContent=p?'Edit script':'Add script';$('e-title').value=p?p.title:'';$('e-lang').value=p?p.lang:P.lang;$('e-text').value=p?p.text:'';$('e-file').value='';$('e-del').hidden=!p||S.plays.length<2;$('e-del').textContent='Delete script';count();$('dlg').showModal()}
-function count(){const n=cast(parse($('e-text').value)),k=Object.keys(n),t=Object.values(n).reduce((a,b)=>a+b,0);$('e-save').disabled=!k.length;
- $('found').textContent=k.length?`${k.length} ${k.length===1?'character':'characters'} and ${t} ${t===1?'line':'lines'}: ${k.map(x=>x+' ('+n[x]+')').join(', ')}`:$('e-text').value.trim()?'I can’t find any characters. Write each line as “NAME: text”.':'No text yet.'}
+function edit(p){if(playing)pause();ed=p;arm=0;$('dt').textContent=p?'Edit script':'Add script';$('e-title').value=p?p.title:'';$('e-lang').value=p?p.lang:P.lang;$('e-text').value=p?p.text:'';$('e-file').value='';pick={};if(p&&p.skip)guess(parse(p.text)).forEach(x=>pick[x.who]=!p.skip.includes(x.who));$('e-del').hidden=!p||S.plays.length<2;$('e-del').textContent='Delete script';count();$('dlg').showModal()}
+let pick={};
+function count(){const raw=$('e-text').value,g=guess(parse(raw)).sort((a,b)=>b.n-a.n),box=$('who-l');box.textContent='';$('who').hidden=!g.length;
+ const upd=()=>{const on=g.filter(x=>pick[x.who]??x.real);$('e-save').disabled=!on.length;$('found').textContent=g.length?`${on.length} ${on.length===1?'character':'characters'} and ${on.reduce((a,x)=>a+x.n,0)} lines`:raw.trim()?'I can’t find any characters. Write each line as “NAME: text”.':'No text yet.'};
+ g.forEach((x,k)=>{const l=el('label','c'),c=el('input'),t=el('span');c.type='checkbox';c.id='w'+k;c.checked=pick[x.who]??x.real;c.onchange=()=>{pick[x.who]=c.checked;upd()};t.append(el('strong','',x.who+' ('+x.n+')'),el('small','',x.sample.length>70?x.sample.slice(0,70)+'…':x.sample));l.append(c,t);box.append(l)});upd()}
 $('e-text').oninput=count;$('add').onclick=()=>edit(null);$('edit').onclick=()=>edit(P);$('e-cancel').onclick=()=>$('dlg').close();
-$('e-save').onclick=()=>{const d={title:$('e-title').value.trim()||'Untitled script',lang:$('e-lang').value,text:$('e-text').value};if(ed){if(ed.lang!==d.lang)ed.voices={};Object.assign(ed,d)}else{ed={id:'g'+Date.now(),me:[],voices:{},...d};S.plays.push(ed)}$('dlg').close();open(ed.id)};
+$('e-save').onclick=()=>{const d={title:$('e-title').value.trim()||'Untitled script',lang:$('e-lang').value,text:$('e-text').value};d.skip=Object.values(pick).length?guess(parse(d.text)).filter(x=>!(pick[x.who]??x.real)).map(x=>x.who):undefined;if(ed){if(ed.lang!==d.lang)ed.voices={};Object.assign(ed,d)}else{ed={id:'g'+Date.now(),me:[],voices:{},...d};S.plays.push(ed)}$('dlg').close();open(ed.id)};
 $('e-del').onclick=()=>{if(!arm){arm=1;$('e-del').textContent='Press again to delete';return}S.plays=S.plays.filter(p=>p!==ed);$('dlg').close();open(S.plays[0].id)};
 const lib=()=>new Promise((ok,no)=>{if(window.pdfjsLib)return ok();const s=el('script');s.src='pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('I couldn’t load the PDF reader. Check your connection.'));document.head.append(s)});
 async function pdf(file){await lib();pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
@@ -419,7 +454,7 @@ async function pdf(file){await lib();pdfjsLib.GlobalWorkerOptions.workerSrc='pdf
  for(const p of pages){const q=p.filter((r,i)=>!((i===0||i===p.length-1)&&(/^\W*\d+\W*$/.test(r.t)||pages.length>2&&c[key(r.t)]>=pages.length/2)));
   q.forEach((r,i)=>{const b=i?q[i-1].y-r.y>g0*1.45:last&&Math.abs(last.x-r.x)>20;out+=(b?'\n':'')+r.t+'\n';last=r})}
  if(out.replace(/\s/g,'').length<20)throw new Error('This PDF is a scanned image with no text inside. Run it through OCR first, or paste the text.');return out}
-async function take(f){if(!f)return;$('e-save').disabled=true;try{$('found').textContent='Reading the file';const t=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await pdf(f):await f.text();$('e-text').value=t;if(!$('e-title').value)$('e-title').value=f.name.replace(/\.\w+$/,'');count()}catch(e){$('found').textContent=e.name==='PasswordException'?'This PDF is password protected.':e.message||'I couldn’t read the file.'}}
+async function take(f){if(!f)return;$('e-save').disabled=true;try{$('found').textContent='Reading the file';const t=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await pdf(f):await f.text();pick={};$('e-text').value=t;if(!$('e-title').value)$('e-title').value=f.name.replace(/\.\w+$/,'');count()}catch(e){$('found').textContent=e.name==='PasswordException'?'This PDF is password protected.':e.message||'I couldn’t read the file.'}}
 $('e-file').onchange=e=>take(e.target.files[0]);
 const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');take(e.dataTransfer.files[0])};
 
