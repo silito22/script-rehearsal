@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Script rehearsal</title>
+<meta name="claude:search" content="A tool for actors to rehearse a script. Paste it or upload a PDF, pick your character, and the page reads the other roles aloud, each in its own voice, listens to your lines and buzzes when you get one wrong. Curtain red, a white script page and lines marked in yellow highlighter. Also: scene partner, line reader, run lines, learn lines, off book.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8c1024"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:light;--red:#8c1024;--deep:#5e0817;--rose:#ffdcdc;--ink:#21080e;--soft:#75525a;--mark:#f0ff4d;--bad:#c4001d;--ok:#0d6b45}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:6px;padding:8px 16px;font-weight:650;cursor:pointer;background:var(--rose);color:var(--deep)}
+button:hover{background:#fff}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--mark);color:var(--ink)}button.line{background:none;color:var(--rose);box-shadow:inset 0 0 0 1.5px #ffdcdc88}
+button.line:hover{background:var(--deep)}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+select,input[type=text],textarea{min-height:44px;border:1.5px solid #bb979d;border-radius:6px;background:#fff;padding:8px 10px;width:100%}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(16px,3vw);color:#fff}
+h1{font-size:28px;line-height:1.05;font-stretch:75%;font-weight:800;margin:0 auto 0 0}
+header select{color:var(--ink);width:auto;max-width:240px;flex:0 1 240px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 max(16px,3vw) 16px}
+#sheet{background:#fff;overflow-y:auto;padding:28px clamp(14px,4vw,56px) 0;font:17px/1.5 "Courier Prime",Courier,monospace;border-radius:3px;position:relative}
+#sheet::after{content:'';display:block;height:40vh}
+#sheet .scene{font-weight:700;margin:26px 0 12px}
+#sheet .dir{font-style:italic;color:var(--soft);margin:12px 0}
+#sheet .l{display:block;width:100%;text-align:left;background:none;color:inherit;font:inherit;border-radius:4px;padding:8px 10px;margin:4px 0;min-height:44px}
+#sheet .l:hover{background:#f8eeee}
+.l b{display:block;font-size:15px}
+.l.me .tx{background:var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px}
+.l.cur{box-shadow:0 0 0 3px var(--red)}
+.l .st{font:600 14px Archivo,sans-serif;float:right}.st.bad{color:var(--bad)}.st.ok{color:var(--ok)}
+.l i{color:var(--soft)}
+aside{overflow-y:auto;color:#fff;display:flex;flex-direction:column;gap:22px;padding-right:4px}
+aside h2{font-size:19px;line-height:1.2;margin:0 0 8px}
+.who{background:var(--deep);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.who .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.who strong{overflow-wrap:anywhere}
+.who .v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.who .v select{color:var(--ink)}
+.who .p{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}
+label.c{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--mark);flex:none}
+input[type=range]{accent-color:var(--mark);flex:1;width:100%;height:32px}
+.f{margin:0 0 10px}.f>span{display:flex;justify-content:space-between;margin-bottom:4px}
+.f select{color:var(--ink)}
+.hint{font-size:14px;color:var(--rose);margin:4px 0 0}
+#stage{background:var(--deep);color:#fff;padding:12px max(16px,3vw);display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--mark)}
+#now{display:flex;gap:14px;align-items:center;min-height:52px}
+#dot{flex:none;width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800;font-size:24px}
+#dot.hear{background:var(--mark);color:var(--ink)}#dot.err{background:#fff;color:var(--bad)}
+#dot svg{width:26px;height:26px}
+#msg{font-size:19px;font-weight:700;line-height:1.25}
+#sub{overflow-wrap:anywhere;max-height:4.6em;overflow-y:auto}
+#sub .x{background:#fff;color:var(--bad);padding:0 4px;border-radius:3px;font-weight:700}
+#sub .y{background:var(--mark);color:var(--ink);padding:0 4px;border-radius:3px;font-weight:700}
+#btns{display:flex;flex-wrap:wrap;gap:8px}
+#warn{background:#fff;color:var(--bad);padding:10px 12px;border-radius:6px;font-weight:600}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:8px;width:min(860px,calc(100vw - 24px));max-height:calc(100% - 24px);padding:22px;color:var(--ink);background:#fff}
+dialog::backdrop{background:#3a030dcc}
+dialog h2{margin:0 0 10px;font-size:26px;line-height:1.1;font-stretch:75%;font-weight:800}
+dialog textarea{height:38vh;font:16px/1.45 "Courier Prime",Courier,monospace;resize:vertical}
+dialog .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+dialog button{background:var(--rose)}dialog button.main{background:var(--red);color:#fff}
+dialog .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#found{margin:10px 0;font-weight:600}
+#drop{border:2px dashed #bb979d;border-radius:6px;padding:12px;margin-bottom:12px}
+#drop.over{background:var(--rose)}
+#sum li{margin-bottom:12px}
+#set,#set-x{display:none}
+@media(max-width:860px){html,body{height:100%;overflow:hidden}body{height:100dvh}
+main{display:flex;flex-direction:column;padding-bottom:0}#sheet{flex:1;min-height:0;padding-top:14px;-webkit-overflow-scrolling:touch}
+header{padding-top:max(10px,env(safe-area-inset-top,0px));gap:8px}h1{font-size:22px}h1{width:auto}#set{display:block;order:1}header select{order:2;flex:1 1 120px;max-width:none}#edit{order:3}#add{order:4}header::before{content:'';order:1;flex:0 0 100%;height:0;margin:-4px 0;order:2}header button{padding:8px 12px}
+aside{display:none;position:fixed;inset:0;z-index:5;background:var(--red);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 16px 0}
+aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));box-shadow:0 20px 0 20px var(--red);margin-bottom:12px;flex:none;min-height:50px}
+#stage{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}#btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#btns button{padding:8px 4px}#play{grid-column:span 2;min-height:54px;font-size:19px}}
+@media(max-height:560px){#now{min-height:0}#dot{width:36px;height:36px}#btns{display:flex}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header><h1>Script rehearsal</h1>
+<select id="lib" aria-label="Open script"></select>
+<button id="edit" class="line">Edit</button><button id="set" class="line">Settings</button><button id="add">Add script</button></header>
+<main>
+<section id="sheet" aria-label="Script"></section>
+<aside>
+<section><h2>When it’s my turn</h2>
+<label class="c"><input type="radio" name="mode" value="listen" id="m-listen"> Listen and carry on when I finish</label>
+<label class="c"><input type="radio" name="mode" value="gap" id="m-gap"> Give me a pause, then say my line</label>
+<label class="c"><input type="radio" name="mode" value="tap" id="m-tap"> I’ll move on with a button</label>
+<div id="o-gap"><div class="f"><span><label for="s-gap">Pause</label><output id="v-gap"></output></span><input type="range" id="s-gap" min="1" max="20"></div>
+<label class="c"><input type="checkbox" id="s-long"> More time on long lines</label></div>
+<div id="o-listen">
+<div class="f"><span><label for="s-sil">Silence that ends my line</label><output id="v-sil"></output></span><input type="range" id="s-sil" min="1" max="8" step=".5"></div>
+<div class="f"><span><label for="s-fault">If I get it wrong</label></span><select id="s-fault"><option value="now">Stop me right away</option><option value="end">Tell me at the end of the line</option><option value="off">Say nothing, carry on</option></select></div>
+<div id="o-fault"><div class="f"><span><label for="s-strict">How strict</label></span><select id="s-strict"><option value="2">Word for word</option><option value="1">Normal, forgives a small slip</option><option value="0">Loose, the gist is enough</option></select></div>
+<label class="c"><input type="checkbox" id="s-beep"> Error buzzer</label>
+<label class="c"><input type="checkbox" id="s-tell"> Say the mistake out loud</label>
+<label class="c"><input type="checkbox" id="s-retry"> Repeat the line until I get it (3 tries)</label></div>
+<p class="hint">If you go blank, say “line” and I’ll give it to you. Wear headphones so the microphone doesn’t hear the other voices.</p></div></section>
+<section><h2>Characters</h2><div id="cast"></div>
+<label class="c"><input type="checkbox" id="s-dirs"> Read stage directions too</label></section>
+<section><h2>My lines on screen</h2><div class="f"><select id="s-show" aria-label="My lines on screen"><option value="all">In full</option><option value="ini">First letter of each word</option><option value="none">Hidden</option></select></div>
+<div class="f"><span><label for="s-rate">Voice speed</label><output id="v-rate"></output></span><input type="range" id="s-rate" min=".6" max="1.6" step=".1"></div></section><button id="set-x" class="main">Done</button>
+</aside></main>
+<footer id="stage"><div id="warn" role="alert" hidden></div>
+<div id="now"><div id="dot" aria-hidden="true"></div><div><div id="msg" aria-live="polite"></div><div id="sub"></div></div></div>
+<div id="btns"><button id="play" class="main">Start</button><button id="next" class="line">Next</button><button id="again" class="line">Again</button><button id="hint" class="line">Prompt me</button><button id="top" class="line">From the top</button><button id="res" class="line" hidden>See mistakes</button></div></footer>
+
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Add script</h2>
+<div class="row"><label>Title<input type="text" id="e-title"></label><label>Accent<select id="e-lang"><option value="en-US">American</option><option value="en-GB">British</option><option value="en-IE">Irish</option><option value="en-AU">Australian</option><option value="en-CA">Canadian</option><option value="en-IN">Indian</option><option value="en-ZA">South African</option><option value="es-ES">Spanish-language script</option></select></label></div>
+<div id="drop"><label for="e-file">Upload a PDF or a text file, or drop it here</label><br><input type="file" id="e-file" accept=".pdf,.txt,.fountain,.md,application/pdf,text/plain"></div>
+<label for="e-text">Or paste the text. Write each line as “NAME: text”, or the name in capitals with the line below it.</label>
+<textarea id="e-text" spellcheck="false"></textarea><div id="found" role="status"></div>
+<div class="foot"><button id="e-save" class="main">Save and rehearse</button><button id="e-cancel">Cancel</button><button id="e-del">Delete script</button></div></dialog>
+<dialog id="sum-d" aria-labelledby="st"><h2 id="st"></h2><ol id="sum"></ol><div class="foot"><button id="r-fail" class="main">Run only the missed lines</button><button id="r-close">Close</button></div></dialog>
+
+<script id="core">
+// Funciones puras: leer el guion y comparar lo dicho con lo escrito.
+const Core=(()=>{
+const SCENE=/^(?:\d+[.\s]+)?(?:INT|EXT|I\/E)[.\s\/]|^(?:ESCENA|ACTO|CUADRO|SECUENCIA|SCENE|ACT|PR[OÓ]LOGO|EP[IÍ]LOGO)\b[^:]{0,60}$/i;
+const NOT=/^(CORTE|FUNDIDO|FADE|CUT|DISSOLVE|FIN|THE END|TEL[OÓ]N|OSCURO|TO BE CONTINUED|SMASH|MATCH CUT|BACK TO|BLACKOUT|CURTAIN|LIGHTS|MONTAGE|SUPER|TITLE|INTERMISSION|END OF|CONTINUAR|CONTINUED|MORE|T[IÍ]TULO)\b/;
+const clean=n=>n.replace(/\([^)]*\)?/g,'').replace(/[\s.:–—-]+$/,'').replace(/\s+/g,' ').trim().toUpperCase();
+const cap=s=>/\p{Lu}/u.test(s)&&!/\p{Ll}/u.test(s.replace(/\([^)]*\)/g,''));
+const words4=s=>s.trim().split(/\s+/).length<=4;
+const INL=/^([\p{L}][\p{L}\d .,'’ªº&\/-]{0,34}?)\s*(\([^)]*\))?\s*(?::|\.\s*[-–—]+|\s[–—])\s*(.*)$/u;
+const DOT=/^([\p{Lu}][\p{Lu}\d '’ªº-]{1,28})(\s*\([^)]*\))?(?:\.\s+|\t+|\s{2,})(\S.*)$/u;
+function parse(src){
+ const L=src.replace(/\r\n?/g,'\n').split('\n').map(s=>s.replace(/\u00a0/g,' ').trim()).map(s=>/^\d{1,4}\s*[.\-]?$|^\((MORE|CONTIN\w*|SIGUE|M[AÁ]S)\)$/i.test(s)?null:s).filter(s=>s!==null);
+ const cueLike=s=>cap(s)&&s.length<=44&&words4(clean(s))&&clean(s).length>1&&!/[.!?…:,]$/.test(s.replace(/\([^)]*\)/g,'').trim())&&!SCENE.test(s)&&!NOT.test(s)&&!/^[(¡¿«"-]/.test(s);
+ const cnt={},dot={},inl={};const up=(o,k)=>o[k]=(o[k]||0)+1;
+ L.forEach(s=>{if(!s)return;if(cueLike(s))up(cnt,clean(s));let m=s.match(INL);if(m)up(inl,clean(m[1]));m=s.match(DOT);if(m)up(dot,clean(m[1]))});
+ const out=[];let cur=null,blank=true;const capsDoc=L.filter(s=>{const m=s.match(INL);return m&&cap(m[1])}).length>1||Object.values(cnt).some(n=>n>1);
+ const say=(who,t)=>{cur={t:'line',who,text:t||''};out.push(cur)};
+ for(let i=0;i<L.length;i++){const s=L[i];
+  if(!s){if(cur&&cur.text)cur=null;blank=true;continue}
+  const wasBlank=blank;blank=false;
+  if(SCENE.test(s)&&(cap(s)||s.length<50)&&!(cur&&!wasBlank&&!cap(s))){out.push({t:'scene',text:s});cur=null;continue}
+  let m=s.match(INL);
+  if(m&&words4(m[1])&&!NOT.test(m[1])){const k=clean(m[1]);
+   if(cap(m[1])||inl[k]>1||(/^\p{Lu}/u.test(m[1])&&(!cur||wasBlank||(!capsDoc&&cur.inl))&&m[3]&&/:/.test(s.slice(0,m[0].length-m[3].length)))){say(k,((m[2]||'')+' '+m[3]).trim());cur.inl=1;continue}}
+  m=s.match(DOT);
+  if(m&&words4(m[1])&&!NOT.test(s)&&(dot[clean(m[1])]>1||cnt[clean(m[1])]>0||inl[clean(m[1])]>0)){say(clean(m[1]),((m[2]||'').trim()+' '+m[3]).trim());continue}
+  if(cueLike(s)){const k=clean(s),nx=L[i+1];if((wasBlank||!cur)?(nx||cnt[k]>1):cnt[k]>1){say(k,'');const p=s.match(/\((?!V\.?O|O\.?S|O\.?C|CONT|OFF)[^)]*\)/i);if(p)cur.text=p[0]+' ';continue}}
+  if(cur){cur.text=(cur.text+' '+s).trim();continue}
+  const last=out[out.length-1];
+  if(last&&last.t==='dir'&&!wasBlank)last.text+=' '+s;else out.push({t:'dir',text:s});
+ }
+ out.forEach(x=>delete x.inl);
+ return out.filter(x=>x.t!=='line'||spoken(x.text)||x.text).map(x=>x.t==='line'&&!spoken(x.text)?{t:'dir',text:x.who+' '+x.text}:x);
+}
+const spoken=t=>t.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[*_]/g,'').replace(/\s+/g,' ').trim();
+const cast=it=>{const m={};it.forEach(x=>{if(x.t==='line')m[x.who]=(m[x.who]||0)+1});return m};
+// --- números en letra (español), porque el reconocedor suele devolver cifras
+const U='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve'.split(' '),T=',,,treinta,cuarenta,cincuenta,sesenta,setenta,ochenta,noventa'.split(','),C=',ciento,doscientos,trescientos,cuatrocientos,quinientos,seiscientos,setecientos,ochocientos,novecientos'.split(',');
+const num=n=>n<30?U[n]:n<100?T[n/10|0]+(n%10?' y '+U[n%10]:''):n===100?'cien':n<1000?C[n/100|0]+(n%100?' '+num(n%100):''):(n<2000?'mil':num(n/1000|0)+' mil')+(n%1000?' '+num(n%1000):'');
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const EU='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),ET=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+const enum2=n=>n<20?EU[n]:ET[n/10|0]+(n%10?' '+EU[n%10]:'');
+const numEn=n=>n<100?enum2(n):n<1000?EU[n/100|0]+' hundred'+(n%100?' '+enum2(n%100):''):n>1099&&n<2000||n>2009&&n<2100?enum2(n/100|0)+' '+(n%100?(n%100<10?'oh ':'')+enum2(n%100):'hundred'):numEn(n/1000|0)+' thousand'+(n%1000?' '+numEn(n%1000):'');
+// El reconocedor escribe «I'm» o «I am» sin criterio fijo: se comparan desplegadas.
+const IRR={"won't":'will not',"can't":'can not',cannot:'can not',"shan't":'shall not',"ain't":'aint',gonna:'going to',wanna:'want to',gotta:'got to',gimme:'give me',lemme:'let me',dunno:'do not know',cause:'because',cuz:'because',ok:'okay',mr:'mister',mrs:'missus',dr:'doctor',"let's":'let us',"o'clock":'oclock',til:'until',till:'until',yeah:'yeah',ya:'you',"'em":'them',"y'all":'you all'};
+const IS=new Set('it that what he she there here where who how when everything everybody everyone nobody nothing something somebody someone'.split(' '));
+function enWord(w){const f=fold(w).replace(/’/g,"'");let t=IRR[f]||IRR[f.replace(/^'|'$/g,'')];if(t)return t;let m;
+ if(m=f.match(/^(\w+)n't$/))return m[1]+' not';if(m=f.match(/^(\w+)'(m|re|ll|ve)$/))return m[1]+' '+{m:'am',re:'are',ll:'will',ve:'have'}[m[2]];
+ if((m=f.match(/^(\w+)'s$/))&&IS.has(m[1]))return m[1]+' is';if(/^\w+in'$/.test(f))return f.slice(0,-1)+'g';return f.replace(/'/g,'')}
+const HOM={};'their there|your youre yore|to too two|hear here|know no|knew new|right write|for four|by bye buy|whole hole|see sea|would wood|won one|its itis|theirs theres thereis|whose whois|theyare there|youare your|weare were|wear where ware|which witch|weather whether|through threw|son sun|meet meat|week weak|wait weight|peace piece|plain plane|made maid|mail male|tale tail|dear deer|eight ate|not knot|our hour|past passed|break brake|heard herd|red read|steal steel|gray grey|allright alright|everyday everyday|sole soul|scene seen|waste waist|knight night|pray prey|role roll|bare bear|dying dieing|favor favour|color colour|honor honour'.split('|').forEach(g=>{const a=g.split(' '),k=a.map(w=>HOM[w]).find(Boolean)||a[0];a.forEach(w=>HOM[w]=k)});
+function toks(s,lang){const r=[];if(!/^es/.test(lang||'en')){s=s.replace(/:00\b/g,'').replace(/\$(\d+)/g,'$1 dollars').replace(/%/g,' percent').replace(/(\d),(\d{3})/g,'$1$2');
+  for(const w of spoken(s).split(/[^\p{L}\p{M}\d'’]+/u)){if(!/[\p{L}\d]/u.test(w))continue;const k=/^\d{1,4}$/.test(w)?numEn(+w):enWord(w),ks=k.split(' ').filter(Boolean),c=w.replace(/^['’]+|['’]+$/g,'');ks.forEach((x,i)=>r.push({w:ks.length>1?x:c,k:x}))}return r}
+ for(const w of spoken(s).split(/[^\p{L}\p{M}\d'’]+/u)){const f=fold(w).replace(/['’]/g,'');if(!f)continue;
+  if(/^\d{1,4}$/.test(f)&&/^es/.test(lang||'en'))num(+f).split(' ').forEach(k=>r.push({w:k,k}));else r.push({w,k:f})}return r}
+const phon=(k,lang)=>/^es/.test(lang||'en')?k.replace(/ch/g,'#').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/qu/g,'k').replace(/c(?=[ei])|z/g,'s').replace(/c/g,'k').replace(/g(?=[ei])/g,'j').replace(/x/g,'s'):HOM[k]||k;
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
+const FILL=new Set('eh em ehm mm mmm hm hmm um uh er erm ah'.split(' '));
+const NEG=new Set('not no never can'.split(' '));
+// Alinea lo escrito con lo dicho. prefix: la línea todavía no ha terminado.
+function align(exp,said,o={}){
+ const lv=o.strict??1,names=o.names||new Set(),lang=o.lang,E=exp.length,S=said.length;
+ const same=(a,b)=>{if(a===b||phon(a,lang)===phon(b,lang))return true;const d=lev(a,b),n=Math.max(a.length,b.length);if(names.has(a))return d<=n/2;if(NEG.has(a)||NEG.has(b))return false;return lv===2?false:lv===1?n>=8&&d<=1:d<=n/3};
+ const D=Array.from({length:E+1},()=>Array(S+1).fill(1e9)),B=Array.from({length:E+1},()=>Array(S+1));D[0][0]=0;
+ for(let i=0;i<=E;i++)for(let j=0;j<=S;j++){const go=(c,op)=>{if(c<D[i][j]){D[i][j]=c;B[i][j]=op}};
+  if(i&&j){const q=same(exp[i-1].k,said[j-1].k);go(D[i-1][j-1]+(q?0:1.1),q?'ok':'sub')}
+  if(i>1&&j&&phon(exp[i-2].k+exp[i-1].k,lang)===phon(said[j-1].k,lang))go(D[i-2][j-1],'ok2');
+  if(i&&j>1&&(exp[i-1].k===said[j-2].k+said[j-1].k||phon(exp[i-1].k,lang)===phon(said[j-2].k+said[j-1].k,lang)))go(D[i-1][j-2],'ok1');
+  if(i)go(D[i-1][j]+1,'del');if(j)go(D[i][j-1]+(FILL.has(said[j-1].k)?.01:1),'ins')}
+ let i=E,j=S;if(o.prefix){let b=1e9;for(let k=0;k<=E;k++)if(D[k][S]<=b){b=D[k][S];i=k}}
+ const reach=i,ops=[];
+ while(i||j){const op=B[i][j];if(op==='ok'){i--;j--;ops.push({op,e:exp[i].w,s:said[j].w})}
+  else if(op==='ok2'){i-=2;j--;ops.push({op:'ok',e:exp[i].w+' '+exp[i+1].w,s:said[j].w})}
+  else if(op==='ok1'){i--;j-=2;ops.push({op:'ok',e:exp[i].w,s:said[j].w+' '+said[j+1].w})}
+  else if(op==='sub'){i--;j--;ops.push({op,e:exp[i].w,s:said[j].w})}
+  else if(op==='del'){i--;ops.push({op,e:exp[i].w,s:''})}
+  else{j--;if(!FILL.has(said[j].k)&&lv>0)ops.push({op,e:'',s:said[j].w})}}
+ ops.reverse();const errs=ops.filter(x=>x.op!=='ok').length;
+ const allow=lv===2?0:Math.floor(E*(lv===1?.05:.35)),last=ops[ops.length-1];
+ return{ops,errs,allow,bad:errs>allow,reach,done:reach===E&&!!last&&last.op==='ok'}
+}
+// ¿Hay ya un fallo claro a mitad de línea? Exige dos palabras después para no adelantarse.
+function early(exp,said,o){if(said.length<3)return null;const r=align(exp,said,{...o,prefix:true});if(!r.bad)return null;const f=r.ops.findIndex(x=>x.op!=='ok');return r.ops.slice(f+1).filter(x=>x.s).length>=2?r:null}
+function faults(ops){const g=[];let c=null;for(const x of ops){if(x.op==='ok'){c=null;continue}if(!c)g.push(c={e:[],s:[]});if(x.e)c.e.push(x.e);if(x.s)c.s.push(x.s)}
+ return g.map(c=>({e:c.e.join(' '),s:c.s.join(' ')}))}
+const tell=f=>f.e&&f.s?`You said “${f.s}”. It’s “${f.e}”.`:f.e?`You skipped “${f.e}”.`:`You added “${f.s}”.`;
+return{parse,cast,spoken,toks,align,early,faults,tell,num}})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),{parse,cast,spoken,toks,align,early,faults,tell}=Core;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const DEMO=`SCENE 1. THE KITCHEN, NIGHT
+
+(Martha is washing a glass that is already clean. Danny comes in with his coat still on.)
+
+MARTHA: You're late.
+
+DANNY: There were a lot of people at the station.
+
+MARTHA: (Not looking at him) At eleven o'clock at night there's nobody at the station.
+
+DANNY: All right. I went for a walk. I needed to think.
+
+MARTHA: And what did you think about?
+
+DANNY: That I'm taking the first train tomorrow. And this time I'm not coming back.
+
+GRANDMA: (From the hallway) Who's out there?
+
+MARTHA: Nobody, Grandma. Go back to bed.
+
+DANNY: You tell her, please. I don't know how.
+
+MARTHA: No. The one who leaves says the goodbyes.`;
+const DEF={mode:'listen',gap:5,long:false,sil:2.5,fault:'now',strict:'1',beep:true,tell:true,retry:true,show:'all',rate:1,dirs:false};
+let S={cfg:{...DEF},cur:'demo',plays:[{id:'demo',title:'The first train (sample)',lang:'en-US',text:DEMO,me:['DANNY'],voices:{}}]};
+try{const x=JSON.parse(localStorage.getItem('ensayo.v1'));if(x&&x.plays&&x.plays.length)S={...x,cfg:{...DEF,...x.cfg}};const d=S.plays.find(p=>p.id==='demo');if(d&&d.lang==='es-ES'&&d.text.length===578)Object.assign(d,{title:'The first train (sample)',lang:'en-US',text:DEMO,me:['DANNY'],voices:{}})}catch{}
+const save=()=>{try{localStorage.setItem('ensayo.v1',JSON.stringify(S))}catch{warn('This browser won’t save: your script will be lost when you close the page.')}};
+const C=S.cfg;let P,items=[],roles=[],pos=0,run=0,playing=false,queue=null,marks={},stopFns=new Set(),act=null;
+const warn=t=>{$('warn').textContent=t||'';$('warn').hidden=!t};
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>';
+function stage(msg,sub='',icon=SPK,cls=''){$('msg').textContent=msg;$('sub').textContent=sub;$('dot').className=cls;if(icon[0]==='<')$('dot').innerHTML=icon;else $('dot').textContent=icon}
+
+// ---------- voces ----------
+const syn=window.speechSynthesis;let voices=[],tts=null,dict=null;
+const CL={airy:'Claude Airy',buttery:'Claude Buttery',glassy:'Claude Glassy',rounded:'Claude Rounded'};
+function loadVoices(){voices=syn?syn.getVoices():[];if(P)drawCast()}
+if(syn){syn.addEventListener?.('voiceschanged',loadVoices)}
+const base=l=>l.slice(0,2).toLowerCase();
+function langVoices(l){const q=v=>(ROBOT.test(v.name)?20:0)+(v.lang.replace('_','-')===l?0:4)+(/natural|neural|premium|enhanced|mejorada/i.test(v.name)?0:/google|siri/i.test(v.name)?1:2);return voices.filter(v=>base(v.lang)===base(l)&&!JOKE.test(v.name)).sort((a,b)=>q(a)-q(b))}
+const JOKE=/^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox)\b/i,ROBOT=/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|fred|junior|kathy|ralph|princess|agnes|bruce|vicki|victoria)\b/i;
+const PITCH=[1,.8,1.25,.65,1.45,.9,1.1];
+function voiceFor(who){const i=Math.max(0,roles.indexOf(who)),lv=langVoices(P.lang),s=P.voices[who]||{},n=lv.length;
+ const id=s.v||(tts&&base(P.lang)==='en'&&i<4?'claude:'+['airy','rounded','glassy','buttery'][i]:n?lv[i%n].voiceURI:tts?'claude:'+Object.keys(CL)[i%4]:'');
+ return{id,pitch:s.p??(n&&i<n&&n>2?1:PITCH[i%PITCH.length]),v:lv.find(v=>v.voiceURI===id)||lv[0]}}
+const cancelable=(start)=>new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;stopFns.delete(st);res(v)};const st=()=>{off&&off();fin('stop')};stopFns.add(st);const off=start(fin)});
+function stopAll(){for(const f of [...stopFns])f()}
+const wait=ms=>cancelable(f=>{const t=setTimeout(f,ms);return()=>clearTimeout(t)});
+function chunks(t){const r=[];let c='';for(const s of t.match(/[^.!?…;]+[.!?…;]*["»)]*\s*|.+/g)||[t]){for(const w of s.length>180?s.match(/[^,]+,?|,/g):[s]){if((c+w).length>180&&c){r.push(c);c=''}c+=w}}if(c.trim())r.push(c);return r}
+async function speak(text,who,lang=P.lang){
+ text=spoken(text);if(!/[\p{L}\d]/u.test(text))return;const v=who?voiceFor(who):{id:tts&&!langVoices(lang).length?'claude:buttery':'',pitch:.95,v:langVoices(lang)[0]};lastSpoken=text;
+ if(v.id.startsWith('claude:')&&tts&&engine!=='dict'){let ok=true;
+  await cancelable(f=>{tts.speak(text.slice(0,2000),{voice:v.id.slice(7),rate:C.rate,language:lang}).then(()=>f(),e=>{ok=e&&(e.code==='stopped'||e.code==='not_granted');if(e&&e.reason==='viewer_stopped'&&playing)setTimeout(pause);if(e&&e.code==='not_granted')warn('Claude voices are turned off for this page. Pick another voice for '+(who||'the prompter')+'.');f()});return()=>tts.stop().catch(()=>{})});
+  if(ok)return}
+ if(!syn||!voices.length){loadVoices();if(!voices.length){warn('This browser has no voices installed. Open the page in Chrome, Edge or Safari on a computer, or install voices in your system settings.');await wait(Math.min(6000,text.length*60));return}}
+ for(const c of chunks(text)){const r=await cancelable(f=>{const u=new SpeechSynthesisUtterance(c);u.lang=v.v?v.v.lang:lang;if(v.v)u.voice=v.v;u.pitch=v.pitch;u.rate=C.rate;u.onend=()=>f();u.onerror=()=>f();window._u=u;
+   const t=setTimeout(()=>{hush();f()},5000+c.length*170/C.rate);if(syn.paused)syn.resume();syn.speak(u);return()=>{clearTimeout(t);hush()}});if(r==='stop')return}
+}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+const hush=()=>{if(syn&&(syn.speaking||syn.pending))syn.cancel()};
+// Safari solo deja hablar y escuchar si el primer uso sale directamente de un toque.
+let voiceOk=false,micOk=false;
+function unlockVoice(){if(voiceOk||!syn)return;voiceOk=true;if(!IOS)return;const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}
+function unlockMic(){if(micOk||!IOS||engine!=='web'||C.mode!=='listen')return Promise.resolve(true);
+ return new Promise(res=>{const k=new SR();let bad='',done=false;const fin=()=>{if(done)return;done=true;clearTimeout(t);micOk=!bad;if(bad)micFail(bad);res(!bad)};const t=setTimeout(fin,60000);
+  k.lang=P.lang;k.onstart=()=>setTimeout(()=>{try{k.abort()}catch{}setTimeout(fin,700)},250);k.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech')bad=e.error};k.onend=fin;
+  stage('Allow the microphone','Tap “Allow” if Safari asks.',MIC);try{k.start()}catch{fin()}})}
+let ac;function tone(good){try{ac=ac||new AudioContext();ac.resume();const t=ac.currentTime;(good?[[880,0,.09]]:[[230,0,.16],[170,.19,.28]]).forEach(([f,d,l])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=good?'sine':'square';o.frequency.value=f;g.gain.setValueAtTime(good?.12:.16,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+l);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+l)})}catch{}}
+
+// ---------- escucha ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let engine=SR?'web':'none',lastSpoken='',feed=null,dictOn=false;
+function startDict(){if(dictOn||!dict)return;dictOn=true;dict.start({language:P.lang}).catch(e=>{dictOn=false;micFail(e&&e.code)})}
+function micFail(code){const wasWeb=engine==='web';
+ if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press “Resume” to turn it on.')}
+ else{if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with “Next”.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with “Next”.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with “Next” or the space bar.')}
+ pause()}
+function joinRes(rs){let t='';for(const r of rs){const x=r[0].transcript.trim();if(!x)continue;if(t&&x.toLowerCase().startsWith(t.toLowerCase()))t=x;else t=(t+' '+x).trim()}return t}
+// onText(texto) con todo lo dicho hasta ahora; devuelve la función para dejar de escuchar
+function hear(onText){
+ if(engine==='dict'){let fin='';feed=(k,t)=>{if(k==='f'){if(!fin&&echo(t))return;fin+=t;onText(fin)}else if(t)onText(fin+' '+t)};return()=>{feed=null}}
+ let on=true,pre='',now='',rec,fails=0;
+ const go=()=>{rec=new SR();rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{if(!on)return;fails=0;now=joinRes([...e.results]);onText((pre+' '+now).trim())};
+  rec.onerror=e=>{if(!on)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){on=false;micFail(e.error)}else if(e.error==='network'&&++fails>2){on=false;micFail('no connection to speech recognition')}};
+  rec.onend=()=>{if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on)go()},120)}};
+  try{rec.start()}catch{setTimeout(()=>{if(on)go()},300)}};
+ go();return()=>{on=false;try{rec.abort()}catch{}}}
+const echo=t=>{const a=toks(t,P.lang),b=toks(lastSpoken,P.lang);return a.length>2&&align(b,a,{lang:P.lang,prefix:true}).errs<a.length*.3};
+function listen(text){
+ const names=new Set(roles.flatMap(r=>toks(r,P.lang).map(x=>x.k))),o={strict:+C.strict,lang:P.lang,names},exp=toks(text,P.lang);
+ return cancelable(f=>{let sil,cut,said='';const end=why=>{off();f({why,said,exp,o})};
+  const quit=hear(t=>{if(t===said)return;said=t;$('sub').textContent=t;const w=toks(t,P.lang);clearTimeout(sil);clearTimeout(cut);
+   if(w.length===1&&['linea','letra','line'].includes(w[0].k)&&exp[0]?.k!==w[0].k){sil=setTimeout(()=>end('hint'),500);return}
+   if(!w.length)return;
+   if(C.fault==='now'&&early(exp,w.slice(0,-1),o))cut=setTimeout(()=>end('early'),450);
+   const r=align(exp,w,{...o,prefix:true});sil=setTimeout(()=>end('end'),r.done?700:C.sil*1000)});
+  const off=()=>{clearTimeout(sil);clearTimeout(cut);quit();act=null};
+  act={next:()=>end('skip'),hint:()=>end('hint')};return off})}
+
+// ---------- ensayo ----------
+const isMe=x=>x.t==='line'&&P.me.includes(x.who);
+const waitTap=(ms)=>cancelable(f=>{const t0=Date.now();let t;const off=()=>{clearInterval(t);act=null};
+ if(ms){const tick=()=>{const l=ms-(Date.now()-t0);if(l<=0){off();f('time')}else $('dot').textContent=Math.ceil(l/1000)};t=setInterval(tick,100);$('dot').textContent=Math.ceil(ms/1000)}
+ act={next:()=>{off();f('skip')},hint:()=>{off();f('hint')}};return off});
+function diff(ops){const s=$('sub');s.textContent='';let any=false;for(const x of ops){if(any)s.append(' ');any=true;if(x.op==='ok')s.append(x.e);else{if(x.s)s.append(el('s','x',x.s));if(x.s&&x.e)s.append(' ');if(x.e)s.append(el('span','y',x.e))}}}
+function mark(i,m){marks[i]=m;const b=$('l'+i);if(b){b.querySelector('.st')?.remove();b.prepend(el('span','st '+(m.bad?'bad':'ok'),m.bad?'Missed':m.help?'Prompted':'Good'))}$('res').hidden=!Object.values(marks).some(x=>x.bad)}
+async function mine(x,i,id){
+ for(let tries=1;;){
+  if(C.mode==='gap'){const w=toks(x.text,P.lang).length,ms=(C.long?Math.max(C.gap,w/2.3+1.5):C.gap)*1000;
+   stage('Your turn, '+x.who,'',' ','hear');const r=await waitTap(ms);if(id!==run||r==='stop')return;
+   stage('Check: this was your line',spoken(x.text));reveal(i);await speak(x.text,x.who);return}
+  if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
+   if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
+  stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
+  session('play-and-record');const r=await listen(x.text);if(IOS)await wait(300);session('playback');if(id!==run||r==='stop')return;
+  if(r.why==='skip')return;
+  if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
+  if(C.fault==='off')return;
+  const said=toks(r.said,P.lang),e=r.why==='early'?early(r.exp,said,r.o):null,a=e||align(r.exp,said,r.o);
+  if(!a.bad){if(!marks[i])mark(i,{});return}
+  const fs=faults(a.ops);mark(i,{bad:1,fs,said:r.said});reveal(i);
+  if(C.beep)tone(false);stage('That wasn’t right','','!','err');diff(a.ops);await wait(C.beep?600:200);if(id!==run)return;
+  if(C.tell){if(fs.length<=2)for(const f of fs){await speak(tell(f).replace(/[“”]/g,''),null,'en-US');if(id!==run)return}else{await speak('Not quite. The line is:',null,'en-US');if(id!==run)return;await speak(x.text,x.who);if(id!==run)return}}
+  else await wait(1800);
+  if(id!==run)return;
+  if(!C.retry||tries++>=3)return;hide(i)}
+}
+async function whisper(x,i){stage('Your line is',spoken(x.text));reveal(i);await speak(x.text,x.who);hide(i)}
+function reveal(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text)}
+function hide(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text,C.show)}
+async function play(from=pos){
+ stopAll();hush();warn('');const id=++run;playing=true;$('play').textContent='Pause';unlockVoice();const mic=unlockMic();
+ try{ac=ac||new AudioContext();ac.resume()}catch{}
+ if(C.mode==='listen'&&engine==='dict')startDict();
+ if(!await mic||id!==run)return;session('playback');
+ let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+ if(id!==run){lock?.release?.();return}
+ for(pos=from;pos<items.length;pos++){const x=items[pos];
+  if(queue&&!queue.has(pos))continue;
+  if(x.t!=='line'){if(C.dirs&&!queue){focus(pos);stage('Stage direction',x.text);await speak(x.text.replace(/[()]/g,''),null)}}
+  else{focus(pos);if(isMe(x)){hide(pos);await mine(x,pos,id)}else{stage(x.who,spoken(x.text));await speak(x.text,x.who)}}
+  if(id!==run){lock?.release?.();return}
+  hide(pos)}
+ lock?.release?.();pos=0;queue=null;playing=false;run++;endDict();$('play').textContent='Start';
+ const bad=Object.values(marks).filter(m=>m.bad).length;stage(bad?'End of scene':'End of scene. No mistakes.',bad?bad+(bad===1?' line missed.':' lines missed.'):'');if(bad)summary()}
+function endDict(){if(dictOn){dictOn=false;dict.stop().catch(()=>{})}}
+function pause(){run++;playing=false;stopAll();hush();endDict();act=null;$('play').textContent='Resume';ready()}
+function ready(){const x=items[pos];stage(playing?'':x&&x.t==='line'?(isMe(x)?'Next up: your line':'Next up: '+x.who):'Ready',pos?'':'Press “Start”, or tap any line to begin from there.')}
+function focus(i){document.querySelector('.cur')?.classList.remove('cur');const b=$('l'+i);if(!b)return;b.classList.add('cur');const s=$('sheet');s.scrollTo({top:b.offsetTop-s.clientHeight*.28,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function go(i){queue=null;pos=Math.max(0,Math.min(items.length-1,i));focus(pos);if(playing)play(pos);else ready()}
+function step(d){let i=pos+d;while(items[i]&&items[i].t!=='line')i+=d;if(items[i])go(i)}
+function summary(){const b=Object.entries(marks).filter(([,m])=>m.bad);$('st').textContent=b.length+(b.length===1?' line to work on':' lines to work on');$('sum').textContent='';
+ b.forEach(([i,m])=>{const li=el('li');li.append(el('strong','',spoken(items[i].text)));m.fs.forEach(f=>li.append(el('div','',tell(f))));$('sum').append(li)});if(!$('sum-d').open)$('sum-d').showModal()}
+$('r-fail').onclick=()=>{const q=new Set();Object.entries(marks).forEach(([i,m])=>{if(!m.bad)return;q.add(+i);for(let j=i-1;j>=0;j--)if(items[j].t==='line'){q.add(j);break}});marks={};$('sum-d').close();drawSheet();queue=q;play(Math.min(...q))};
+$('r-close').onclick=()=>$('sum-d').close();$('res').onclick=()=>{if(playing)pause();summary()};
+$('play').onclick=()=>playing?pause():play();
+$('next').onclick=()=>act?act.next():step(1);
+$('again').onclick=()=>{const q=queue;if(playing){play(pos);queue=q}else play(pos)};
+$('hint').onclick=()=>{if(act)return act.hint();const x=items[pos];if(!playing&&x?.t==='line'){run++;stopAll();unlockVoice();whisper(x,pos)}};
+$('top').onclick=()=>{marks={};$('res').hidden=true;drawSheet();go(0)};
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)&&!e.target.classList.contains('l'))return;
+ if(e.code==='Space'){e.preventDefault();act?act.next():playing?pause():play()}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
+
+// ---------- pantalla ----------
+function fill(t,text,how='all'){t.textContent='';if(how==='none'){t.textContent=spoken(text).replace(/[\p{L}\d]/gu,'\u2002').replace(/[^\u2002 ]/g,'')||'\u2002';return}
+ text.split(/(\([^)]*\))/).forEach(p=>{if(!p)return;if(p[0]==='(')t.append(el('i','',p));else t.append(how==='ini'?p.replace(/([\p{L}\d])[\p{L}\p{M}\d]*/gu,'$1'):p)})}
+function drawSheet(){const s=$('sheet');s.textContent='';items.forEach((x,i)=>{if(x.t!=='line'){const d=el('div',x.t,x.text);d.id='l'+i;s.append(d);return}
+  const b=el('button','l'+(isMe(x)?' me':''));b.id='l'+i;b.append(el('b','',x.who));const t=el('span','tx');fill(t,x.text,isMe(x)?C.show:'all');b.append(t);b.onclick=()=>go(i);s.append(b);if(marks[i])mark(i,marks[i])});$('l'+pos)?.classList.add('cur')}
+function drawCast(){const n=cast(items),box=$('cast');box.textContent='';const lv=langVoices(P.lang);
+ roles.forEach((r,k)=>{const w=el('div','who'),top=el('div','top'),me=P.me.includes(r);top.append(el('strong','',r+' ('+n[r]+')'));
+  const l=el('label','c'),c=el('input');c.type='checkbox';c.id='me'+k;c.checked=me;c.onchange=()=>{if(playing)pause();P.me=c.checked?[...P.me,r]:P.me.filter(z=>z!==r);save();drawCast();drawSheet();ready()};l.append(c,'That’s me');top.append(l);w.append(top);
+  const g=el('input'),v=el('div','v'),s=el('select'),cur=voiceFor(r);s.id='vo'+k;s.setAttribute('aria-label','Voice for '+r);
+  lv.forEach(o=>s.add(new Option(o.name.replace(/^Microsoft |\s*-\s*.*$|Online \(Natural\)/g,'')+' ('+o.lang+')',o.voiceURI)));
+  if(tts)Object.entries(CL).forEach(([a,b])=>s.add(new Option(b+(base(P.lang)==='en'?'':' (best in English)'),'claude:'+a)));
+  if(!s.length)s.add(new Option('No voices in this browser',''));s.value=cur.id;if(s.selectedIndex<0)s.selectedIndex=0;
+  s.onchange=()=>{P.voices[r]={...P.voices[r],v:s.value};g.disabled=s.value.startsWith('claude:');save()};
+  const t=el('button','','Try');t.onclick=async()=>{if(playing)pause();run++;stopAll();hush();unlockVoice();const x=items.find(z=>z.who===r);await speak(spoken(x.text).slice(0,140),r)};v.append(s,t);w.append(v);
+  const p=el('label','p','Pitch');g.type='range';g.id='pi'+k;g.min=.5;g.max=1.6;g.step=.05;g.value=cur.pitch;g.disabled=cur.id.startsWith('claude:');g.onchange=()=>{P.voices[r]={...P.voices[r],p:+g.value};save()};p.append(g);w.append(p);box.append(w)})}
+const nf=String;
+function drawCfg(){for(const m of ['listen','gap','tap'])$('m-'+m).checked=C.mode===m;$('o-gap').hidden=C.mode!=='gap';$('o-listen').hidden=C.mode!=='listen';$('o-fault').hidden=C.fault==='off';
+ for(const k of ['gap','sil','rate','fault','strict','show'])$('s-'+k).value=C[k];for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).checked=C[k];
+ $('v-gap').textContent=C.gap+' s';$('v-sil').textContent=nf(C.sil)+' s';$('v-rate').textContent=nf(C.rate)+'×'}
+$('set').onclick=()=>{if(playing)pause();document.querySelector('aside').classList.add('open')};$('set-x').onclick=()=>document.querySelector('aside').classList.remove('open');
+const setC=(k,v)=>{C[k]=v;save();drawCfg()};
+for(const m of ['listen','gap','tap'])$('m-'+m).onchange=()=>{const p=playing;if(p)pause();setC('mode',m)};
+for(const k of ['gap','sil','rate'])$('s-'+k).oninput=e=>setC(k,+e.target.value);
+for(const k of ['fault','strict','show'])$('s-'+k).onchange=e=>{setC(k,e.target.value);if(k==='show')drawSheet()};
+for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).onchange=e=>setC(k,e.target.checked);
+function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=parse(P.text);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
+ $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;$('play').textContent='Start';ready()}
+$('lib').onchange=e=>open(e.target.value);
+
+// ---------- añadir y editar ----------
+let ed=null,arm=0;
+function edit(p){if(playing)pause();ed=p;arm=0;$('dt').textContent=p?'Edit script':'Add script';$('e-title').value=p?p.title:'';$('e-lang').value=p?p.lang:P.lang;$('e-text').value=p?p.text:'';$('e-file').value='';$('e-del').hidden=!p||S.plays.length<2;$('e-del').textContent='Delete script';count();$('dlg').showModal()}
+function count(){const n=cast(parse($('e-text').value)),k=Object.keys(n),t=Object.values(n).reduce((a,b)=>a+b,0);$('e-save').disabled=!k.length;
+ $('found').textContent=k.length?`${k.length} ${k.length===1?'character':'characters'} and ${t} ${t===1?'line':'lines'}: ${k.map(x=>x+' ('+n[x]+')').join(', ')}`:$('e-text').value.trim()?'I can’t find any characters. Write each line as “NAME: text”.':'No text yet.'}
+$('e-text').oninput=count;$('add').onclick=()=>edit(null);$('edit').onclick=()=>edit(P);$('e-cancel').onclick=()=>$('dlg').close();
+$('e-save').onclick=()=>{const d={title:$('e-title').value.trim()||'Untitled script',lang:$('e-lang').value,text:$('e-text').value};if(ed){if(ed.lang!==d.lang)ed.voices={};Object.assign(ed,d)}else{ed={id:'g'+Date.now(),me:[],voices:{},...d};S.plays.push(ed)}$('dlg').close();open(ed.id)};
+$('e-del').onclick=()=>{if(!arm){arm=1;$('e-del').textContent='Press again to delete';return}S.plays=S.plays.filter(p=>p!==ed);$('dlg').close();open(S.plays[0].id)};
+const lib=()=>new Promise((ok,no)=>{if(window.pdfjsLib)return ok();const s=el('script');s.src='pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('I couldn’t load the PDF reader. Check your connection.'));document.head.append(s)});
+async function pdf(file){await lib();pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
+ const d=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,pages=[];
+ for(let n=1;n<=d.numPages;n++){$('found').textContent=`Reading page ${n} of ${d.numPages}`;const tc=await(await d.getPage(n)).getTextContent(),rows=[];
+  for(const it of tc.items){if(!it.str.trim())continue;const x=it.transform[4],y=it.transform[5],h=Math.abs(it.transform[3])||it.height||10;let r=rows.find(r=>Math.abs(r.y-y)<h*.35);if(!r)rows.push(r={y,h,a:[]});r.a.push({x,w:it.width,s:it.str})}
+  rows.sort((a,b)=>b.y-a.y);rows.forEach(r=>{r.a.sort((a,b)=>a.x-b.x);let t='',e=null;for(const q of r.a){if(e!=null){const g=q.x-e;t+=g>r.h*1.6?'   ':g>r.h*.12&&!/\s$/.test(t)&&!/^\s/.test(q.s)?' ':''}t+=q.s;e=q.x+q.w}r.t=t.trim();r.x=r.a[0].x});pages.push(rows)}
+ const key=t=>t.replace(/\d+/g,'#'),c={};pages.forEach(p=>new Set([p[0],p[p.length-1]].filter(Boolean).map(r=>key(r.t))).forEach(k=>c[k]=(c[k]||0)+1));
+ const gaps=pages.flatMap(p=>p.slice(1).map((r,i)=>p[i].y-r.y)).filter(g=>g>4).sort((a,b)=>a-b),g0=gaps[gaps.length*.25|0]||12;let out='',last=null;
+ for(const p of pages){const q=p.filter((r,i)=>!((i===0||i===p.length-1)&&(/^\W*\d+\W*$/.test(r.t)||pages.length>2&&c[key(r.t)]>=pages.length/2)));
+  q.forEach((r,i)=>{const b=i?q[i-1].y-r.y>g0*1.45:last&&Math.abs(last.x-r.x)>20;out+=(b?'\n':'')+r.t+'\n';last=r})}
+ if(out.replace(/\s/g,'').length<20)throw new Error('This PDF is a scanned image with no text inside. Run it through OCR first, or paste the text.');return out}
+async function take(f){if(!f)return;$('e-save').disabled=true;try{$('found').textContent='Reading the file';const t=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await pdf(f):await f.text();$('e-text').value=t;if(!$('e-title').value)$('e-title').value=f.name.replace(/\.\w+$/,'');count()}catch(e){$('found').textContent=e.name==='PasswordException'?'This PDF is password protected.':e.message||'I couldn’t read the file.'}}
+$('e-file').onchange=e=>take(e.target.files[0]);
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');take(e.dataTransfer.files[0])};
+
+open(S.cur);loadVoices();drawCfg();navigator.storage?.persist?.().catch(()=>{});
+if(IOS&&syn&&!voices.length){let n=0;const t=setInterval(()=>{loadVoices();if(voices.length||++n>20)clearInterval(t)},250)}
+if(window.claude?.use){claude.use('tts').then(t=>{if(t){tts=t;drawCast()}}).catch(()=>{});
+ claude.use('dictation').then(d=>{if(!d)return;dict=d;if(engine==='none')engine='dict';d.onFinal(e=>feed&&feed('f',e.text));d.onPartial(e=>feed&&feed('p',e.text));d.onState(e=>{if(e.state==='idle'&&dictOn){dictOn=false;if(playing&&C.mode==='listen'){pause();warn('The microphone stopped. Press “Resume” to go on.')}}})}).catch(()=>{})}
+}
+</script></body></html>
