@@ -109,7 +109,7 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <p class="hint">The key stays on this phone and is only sent to ElevenLabs. So is the text of the lines it reads.</p></div>
 <div id="el-on" hidden><button id="el-prep">Get this scene ready</button> <button id="el-bye" class="line">Disconnect</button></div><p class="hint" id="el-st" role="status"></p></section>
 <section><h2>My lines on screen</h2><div class="f"><select id="s-show" aria-label="My lines on screen"><option value="all">In full</option><option value="ini">First letter of each word</option><option value="none">Hidden</option></select></div>
-<div class="f"><span><label for="s-rate">Voice speed</label><output id="v-rate"></output></span><input type="range" id="s-rate" min=".6" max="1.6" step=".1"></div></section><details><summary>Voice log</summary><p class="hint">If a voice cuts out, send a screenshot of this.</p><pre id="vlog">Nothing yet.</pre></details><button id="set-x" class="main">Done</button>
+<div class="f"><span><label for="s-rate">Voice speed</label><output id="v-rate"></output></span><input type="range" id="s-rate" min=".6" max="1.6" step=".1"></div></section><section><h2>Microphone</h2><button id="mt">Test microphone</button><p id="mt-o" role="status"></p></section><details><summary>Voice and microphone log</summary><p class="hint">If a voice cuts out or I can’t hear you, send a screenshot of this.</p><pre id="vlog">Nothing yet.</pre></details><button id="set-x" class="main">Done</button>
 </aside></main>
 <footer id="stage"><div id="warn" role="alert" hidden></div>
 <div id="now"><div id="dot" aria-hidden="true"></div><div><div id="msg" aria-live="polite"></div><div id="sub"></div></div></div>
@@ -354,6 +354,11 @@ async function speak(text,who,lang=P.lang){
 }
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+// Tres formas de repartir el audio entre voz y micrófono; si con una no llega nada, se prueba la siguiente.
+let plan=0;try{plan=+localStorage.getItem('ensayo.mic')||0}catch{}
+async function audioFor(what){if(!IOS)return;const p=plan%3;
+ if(what==='mic'){if(p&&ac&&ac.state==='running')await Promise.race([ac.suspend().catch(()=>{}),new Promise(k=>setTimeout(k,400))]);session(p===1?'auto':'play-and-record')}
+ else session(p===0?'playback':p===1?'auto':'play-and-record')}
 const hush=()=>{if(syn&&(syn.speaking||syn.pending))syn.cancel()};
 // Safari solo deja hablar y escuchar si el primer uso sale directamente de un toque.
 let voiceOk=false,micOk=false;
@@ -370,19 +375,21 @@ let micFree=Promise.resolve(),engine=SR?'web':'none',lastSpoken='',feed=null,dic
 function startDict(){if(dictOn||!dict)return;dictOn=true;dict.start({language:P.lang}).catch(e=>{dictOn=false;micFail(e&&e.code)})}
 function micFail(code){const wasWeb=engine==='web';
  if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press “Resume” to turn it on.')}
- else{if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with “Next”.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with “Next”.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with “Next” or the space bar.')}
+ else{if(mtOff){mtOff=null;$('mt').textContent='Test microphone';$('mt-o').textContent='Blocked: '+code}if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with “Next”.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with “Next”.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with “Next” or the space bar.')}
  pause()}
 function joinRes(rs){let t='';for(const r of rs){const x=r[0].transcript.trim();if(!x)continue;if(t&&x.toLowerCase().startsWith(t.toLowerCase()))t=x;else t=(t+' '+x).trim()}return t}
 // onText(texto) con todo lo dicho hasta ahora; devuelve la función para dejar de escuchar
 function hear(onText){
  if(engine==='dict'){let fin='';feed=(k,t)=>{if(k==='f'){if(!fin&&echo(t))return;fin+=t;onText(fin)}else if(t)onText(fin+' '+t)};return()=>{feed=null}}
- let on=true,pre='',now='',rec,fails=0,free;
- const go=()=>{rec=new SR();rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
-  rec.onresult=e=>{if(!on)return;fails=0;now=joinRes([...e.results]);onText((pre+' '+now).trim())};
-  rec.onerror=e=>{if(!on)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){on=false;micFail(e.error)}else if(e.error==='network'&&++fails>2){on=false;micFail('no connection to speech recognition')}};
-  rec.onend=()=>{free&&free();if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on)go()},120)}};
-  try{rec.start()}catch{setTimeout(()=>{if(on)go()},300)}};
- go();return()=>{on=false;micFree=new Promise(ok=>{free=ok;setTimeout(ok,1500)});try{rec.abort()}catch{free()}}}
+ let on=true,pre='',now='',rec,fails=0,free,any=false,tries=0,dog;
+ const watch=()=>{clearTimeout(dog);if(!IOS)return;dog=setTimeout(async()=>{if(!on||any)return;tries++;plan++;vnote('MIC nothing heard, trying audio plan '+plan%3);if(tries===3)warn('I can’t hear you. Open Settings > Test microphone to see why. Until then, move on with “Next”.');try{rec.abort()}catch{}await audioFor('mic')},8000)};
+ const go=()=>{rec=new SR();const me=rec;rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
+  for(const n of ['start','audiostart','soundstart','speechstart'])rec['on'+n]=()=>vnote('MIC '+n+' plan '+plan%3);
+  rec.onresult=e=>{if(!on||me!==rec)return;fails=0;now=joinRes([...e.results]);if(now&&!any){any=true;clearTimeout(dog);vnote('MIC heard you, plan '+plan%3);if(tries>=3)warn('');try{localStorage.setItem('ensayo.mic',plan%3)}catch{}}onText((pre+' '+now).trim())};
+  rec.onerror=e=>{vnote('MIC error '+e.error);if(!on)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){on=false;clearTimeout(dog);micFail(e.error)}else if(e.error==='network'&&++fails>2){on=false;clearTimeout(dog);micFail('no connection to speech recognition')}};
+  rec.onend=()=>{if(me!==rec)return;free&&free();if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on){go();if(!any)watch()}},IOS?300:120)}};
+  try{rec.start()}catch(e){vnote('MIC start failed '+e.name);setTimeout(()=>{if(on)go()},400)}};
+ go();watch();return()=>{on=false;clearTimeout(dog);micFree=new Promise(ok=>{free=ok;setTimeout(ok,1500)});try{rec.abort()}catch{free()}}}
 const echo=t=>{const a=toks(t,P.lang),b=toks(lastSpoken,P.lang);return a.length>2&&align(b,a,{lang:P.lang,prefix:true}).errs<a.length*.3};
 function listen(text){
  const names=new Set(roles.flatMap(r=>toks(r,P.lang).map(x=>x.k))),o={strict:+C.strict,lang:P.lang,names},exp=toks(text,P.lang);
@@ -409,7 +416,7 @@ async function mine(x,i,id){
   if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
   stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
-  const r=await listen(x.text);await micFree;if(IOS)await wait(350);if(id!==run||r==='stop')return;
+  await audioFor('mic');if(id!==run)return;const r=await listen(x.text);await micFree;await audioFor('voice');if(IOS)await wait(350);if(id!==run||r==='stop')return;
   if(r.why==='skip')return;
   if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
   if(C.fault==='off')return;
@@ -429,7 +436,7 @@ async function play(from=pos){
  stopAll();hush();warn('');const id=++run;playing=true;$('play').textContent='Pause';unlockVoice();const mic=unlockMic();
  try{ac=ac||new AudioContext();ac.resume()}catch{}
  if(C.mode==='listen'&&engine==='dict')startDict();
- if(!await mic||id!==run)return;session(C.mode==='listen'&&engine==='web'?'play-and-record':'playback');
+ if(!await mic||id!==run)return;await audioFor('voice');if(id!==run)return;
  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
  if(id!==run){lock?.release?.();return}
  for(pos=from;pos<items.length;pos++){const x=items[pos];
@@ -451,7 +458,7 @@ function summary(){const b=Object.entries(marks).filter(([,m])=>m.bad);$('st').t
  b.forEach(([i,m])=>{const li=el('li');li.append(el('strong','',spoken(items[i].text)));m.fs.forEach(f=>li.append(el('div','',tell(f))));$('sum').append(li)});if(!$('sum-d').open)$('sum-d').showModal()}
 $('r-fail').onclick=()=>{const q=new Set();Object.entries(marks).forEach(([i,m])=>{if(!m.bad)return;q.add(+i);for(let j=i-1;j>=0;j--)if(items[j].t==='line'){q.add(j);break}});marks={};$('sum-d').close();drawSheet();queue=q;play(Math.min(...q))};
 $('r-close').onclick=()=>$('sum-d').close();$('res').onclick=()=>{if(playing)pause();summary()};
-$('play').onclick=()=>playing?pause():play();
+$('play').onclick=()=>mtOff&&mtEnd('')||playing?pause():play();
 $('next').onclick=()=>act?act.next():step(1);
 $('again').onclick=()=>{const q=queue;if(playing){play(pos);queue=q}else play(pos)};
 $('hint').onclick=()=>{if(act)return act.hint();const x=items[pos];if(!playing&&x?.t==='line'){run++;stopAll();unlockVoice();whisper(x,pos)}};
@@ -479,7 +486,12 @@ const nf=String;
 function drawCfg(){for(const m of ['listen','gap','tap'])$('m-'+m).checked=C.mode===m;$('o-gap').hidden=C.mode!=='gap';$('o-listen').hidden=C.mode!=='listen';$('o-fault').hidden=C.fault==='off';
  for(const k of ['gap','sil','rate','fault','strict','show'])$('s-'+k).value=C[k];for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).checked=C[k];
  $('v-gap').textContent=C.gap+' s';$('v-sil').textContent=nf(C.sil)+' s';$('v-rate').textContent=nf(C.rate)+'×'}
-$('set').onclick=()=>{if(playing)pause();document.querySelector('aside').classList.add('open')};$('set-x').onclick=()=>document.querySelector('aside').classList.remove('open');
+let mtOff=null;const mtEnd=t=>{if(mtOff){mtOff();mtOff=null}$('mt').textContent='Test microphone';if(t!=null)$('mt-o').textContent=t};
+$('mt').onclick=async()=>{if(mtOff)return mtEnd('');if(playing)pause();if(!SR)return mtEnd('This browser has no speech recognition. Open the page in Safari.');
+ // el primer arranque sale directamente del toque
+ $('mt').textContent='Stop test';$('mt-o').textContent='Say something in English.';warn('');engine='web';plan=plan%3;session(['play-and-record','auto','play-and-record'][plan]);let heard=false;
+ mtOff=hear(t=>{heard=true;micOk=true;$('mt-o').textContent='I heard: '+t});const my=mtOff;setTimeout(()=>{if(mtOff===my&&!heard)$('mt-o').textContent='Nothing yet, trying another way. Keep talking.'},8000);setTimeout(()=>{if(mtOff===my)mtEnd(heard?null:'I didn’t hear anything. Send a screenshot of the log below.')},27000)};
+$('set').onclick=()=>{if(playing)pause();document.querySelector('aside').classList.add('open')};$('set-x').onclick=()=>{mtEnd('');document.querySelector('aside').classList.remove('open')};
 const setC=(k,v)=>{C[k]=v;save();drawCfg()};
 for(const m of ['listen','gap','tap'])$('m-'+m).onchange=()=>{const p=playing;if(p)pause();setC('mode',m)};
 for(const k of ['gap','sil','rate'])$('s-'+k).oninput=e=>setC(k,+e.target.value);
