@@ -46,14 +46,17 @@ input[type=range]{accent-color:var(--mark);flex:1;width:100%;height:32px}
 .f{margin:0 0 10px}.f>span{display:flex;justify-content:space-between;margin-bottom:4px}
 .f select{color:var(--ink)}
 .hint{font-size:14px;color:var(--rose);margin:4px 0 0}
-#stage{background:var(--deep);color:#fff;padding:12px max(16px,3vw);display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--mark)}
-#now{display:flex;gap:14px;align-items:center;min-height:52px}
-#dot{flex:none;width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800;font-size:24px}
+#stage{background:var(--deep);color:#fff;padding:8px max(16px,3vw);display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--mark)}
+#now{display:flex;gap:10px;align-items:center;min-height:36px}
+#dot{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800;font-size:17px}
 #dot.hear{background:var(--mark);color:var(--ink)}#dot.err{background:#fff;color:var(--bad)}
-#dot svg{width:26px;height:26px}
-#msg{font-size:19px;font-weight:700;line-height:1.25}
+#dot svg{width:19px;height:19px}
+#msg{font-size:17px;font-weight:700;line-height:1.25}
 #sub{overflow-wrap:anywhere;max-height:4.6em;overflow-y:auto}
 #sub .x{background:#fff;color:var(--bad);padding:0 4px;border-radius:3px;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#btns{display:flex;gap:8px;align-items:center}#btns button{padding:0;min-width:56px;display:grid;place-items:center}#btns button[hidden]{display:none}#btns svg{width:22px;height:22px;display:block}#play{width:120px}
+#play .i-pause,#play.on .i-play{display:none}#play.on .i-pause{display:inline}#more{display:flex;gap:8px}button.ico{background:none;color:var(--rose)}
 #sub .y{background:var(--mark);color:var(--ink);padding:0 4px;border-radius:3px;font-weight:700}
 #btns{display:flex;flex-wrap:wrap;gap:8px}
 #warn{background:#fff;color:var(--bad);padding:10px 12px;border-radius:6px;font-weight:600}
@@ -80,8 +83,8 @@ main{display:flex;flex-direction:column;padding-bottom:0}#sheet{flex:1;min-heigh
 header{padding-top:max(10px,env(safe-area-inset-top,0px));gap:8px}h1{font-size:22px}h1{width:auto}#set{display:block;order:1}header select{order:2;flex:1 1 120px;max-width:none}#edit{order:3}#add{order:4}header::before{content:'';order:1;flex:0 0 100%;height:0;margin:-4px 0;order:2}header button{padding:8px 12px}
 aside{display:none;position:fixed;inset:0;z-index:5;background:var(--red);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 16px 0}
 aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));box-shadow:0 20px 0 20px var(--red);margin-bottom:12px;flex:none;min-height:50px}
-#stage{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}#btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#btns button{padding:8px 4px}#play{grid-column:span 2;min-height:54px;font-size:19px}}
-@media(max-height:560px){#now{min-height:0}#dot{width:36px;height:36px}#btns{display:flex}}
+#stage{padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}#btns{flex-wrap:wrap;gap:2px 8px}#play{flex:2;width:auto}#next{flex:1}#more{flex:0 0 100%;justify-content:space-around}}
+@media(max-height:560px){#now{min-height:0}#btns{flex-wrap:nowrap}#more{flex:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
 <header><h1>Script rehearsal</h1>
@@ -118,7 +121,7 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 </aside></main>
 <footer id="stage"><div id="warn" role="alert" hidden></div>
 <div id="now"><div id="dot" aria-hidden="true"></div><div><div id="msg" aria-live="polite"></div><div id="sub"></div></div></div>
-<div id="btns"><button id="play" class="main">Start</button><button id="next" class="line">Next</button><button id="again" class="line">Again</button><button id="hint" class="line">Prompt me</button><button id="top" class="line">From the top</button><button id="res" class="line" hidden>See mistakes</button></div></footer>
+<div id="btns"><button id="play" class="main" title="Start"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="i-play" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.500z"/><path class="i-pause" d="M7 4h3.500v16H7zM13.500 4H17v16h-3.500z"/></svg><span class="sr">Start</span></button><button id="next" class="line" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14a1 1 0 0 0 1.550.830L16 13.500V19h3V5h-3v5.500L6.550 4.170A1 1 0 0 0 5 5z"/></svg><span class="sr">Next</span></button><div id="more"><button id="again" class="ico" title="Again"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.600 10A8 8 0 1 1 4 13.500"/></svg><span class="sr">Again</span></button><button id="hint" class="ico" title="Prompt me"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span class="sr">Prompt me</span></button><button id="top" class="ico" title="From the top"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 5v14a1 1 0 0 1-1.550.830L8 13.500V19H5V5h3v5.500l9.450-6.330A1 1 0 0 1 19 5z"/></svg><span class="sr">From the top</span></button><button id="res" class="ico" title="See mistakes" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M3.500 4.500l3 3M6.500 4.500l-3 3M3.500 10.500l3 3M6.500 10.500l-3 3M3.500 16.500l3 3M6.500 16.500l-3 3"/></svg><span class="sr">See mistakes</span></button></div></div></footer>
 
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Add script</h2>
 <div class="row"><label>Title<input type="text" id="e-title"></label><label>Accent<select id="e-lang"><option value="en-US">American</option><option value="en-GB">British</option><option value="en-IE">Irish</option><option value="en-AU">Australian</option><option value="en-CA">Canadian</option><option value="en-IN">Indian</option><option value="en-ZA">South African</option><option value="es-ES">Spanish-language script</option></select></label></div>
@@ -412,15 +415,15 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micFree=Promise.resolve(),engine=SR?'web':'none',lastSpoken='',feed=null,dictOn=false;
 function startDict(){if(dictOn||!dict)return;dictOn=true;dict.start({language:P.lang}).catch(e=>{dictOn=false;micFail(e&&e.code)})}
 function micFail(code){const wasWeb=engine==='web';
- if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press “Resume” to turn it on.')}
- else{if(mtOff){mtOff=null;$('mt').textContent='Test microphone';$('mt-o').textContent='Blocked: '+code}if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with “Next”.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with “Next”.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with “Next” or the space bar.')}
+ if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press play to turn it on.')}
+ else{if(mtOff){mtOff=null;$('mt').textContent='Test microphone';$('mt-o').textContent='Blocked: '+code}if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with the arrow button.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with the arrow button.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with the arrow button or the space bar.')}
  pause()}
 function joinRes(rs){let t='';for(const r of rs){const x=r[0].transcript.trim();if(!x)continue;if(t&&x.toLowerCase().startsWith(t.toLowerCase()))t=x;else t=(t+' '+x).trim()}return t}
 // onText(texto) con todo lo dicho hasta ahora; devuelve la función para dejar de escuchar
 function hear(onText){
  if(engine==='dict'){let fin='';feed=(k,t)=>{if(k==='f'){if(!fin&&echo(t))return;fin+=t;onText(fin)}else if(t)onText(fin+' '+t)};return()=>{feed=null}}
  let on=true,pre='',now='',rec,fails=0,free,any=false,tries=0,dog;
- const watch=()=>{clearTimeout(dog);if(!IOS)return;dog=setTimeout(async()=>{if(!on||any)return;tries++;plan++;vnote('MIC nothing heard, trying audio plan '+plan%3);if(tries===3)warn('I can’t hear you. Open Settings > Test microphone to see why. Until then, move on with “Next”.');try{rec.abort()}catch{}await audioFor('mic')},8000)};
+ const watch=()=>{clearTimeout(dog);if(!IOS)return;dog=setTimeout(async()=>{if(!on||any)return;tries++;plan++;vnote('MIC nothing heard, trying audio plan '+plan%3);if(tries===3)warn('I can’t hear you. Open Settings > Test microphone to see why. Until then, move on with the arrow button.');try{rec.abort()}catch{}await audioFor('mic')},8000)};
  const go=()=>{rec=new SR();const me=rec;rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
   for(const n of ['start','audiostart','soundstart','speechstart'])rec['on'+n]=()=>vnote('MIC '+n+' plan '+plan%3);
   rec.onresult=e=>{if(!on||me!==rec)return;fails=0;now=joinRes([...e.results]);if(now&&!any){any=true;clearTimeout(dog);vnote('MIC heard you, plan '+plan%3);if(tries>=3)warn('');try{localStorage.setItem('ensayo.mic',plan%3)}catch{}}onText((pre+' '+now).trim())};
@@ -454,7 +457,7 @@ async function mine(x,i,id){
    stage('Check: this was your line',spoken(x.text));reveal(i);await say(x,i);return}
   // Primero suena la línea; luego se repite
   if(C.mode==='before'&&tries===1&&!told){told=true;stage('Listen, then repeat',spoken(x.text));reveal(i);await say(x,i);if(id!==run)return;hide(i)}
-  if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
+  if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press the arrow button when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}if(C.mode==='after')await check();return}
   stage(tries>1?'Once more, '+x.who:(C.mode==='before'?'Repeat it, ':'Your turn, ')+x.who,'',MIC,'hear');
   await audioFor('mic');if(id!==run)return;const r=await listen(x.text);await micFree;if(id!==run)return;await audioFor('voice');if(IOS)await wait(350);if(id!==run||r==='stop')return;
@@ -477,7 +480,7 @@ async function whisper(x,i){stage('Your line is',spoken(x.text));reveal(i);solo=
 function reveal(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text)}
 function hide(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text,C.show)}
 async function play(from=pos){
- stopAll();hush();warn('');const id=++run;playing=true;$('play').textContent='Pause';unlockVoice();const mic=unlockMic();
+ stopAll();hush();warn('');const id=++run;playing=true;playIs('Pause');unlockVoice();const mic=unlockMic();
  try{ac=ac||new AudioContext();ac.resume()}catch{}
  if(usesMic()&&engine==='dict')startDict();
  if(!await mic||id!==run)return;await audioFor('voice');if(id!==run)return;
@@ -490,11 +493,12 @@ async function play(from=pos){
   else{focus(pos);if(isMe(x)){hide(pos);await mine(x,pos,id)}else{stage(x.who,spoken(x.text));await say(x,pos)}}
   if(id!==run){lock?.release?.();return}
   hide(pos)}
- lock?.release?.();pos=0;queue=null;playing=false;run++;endDict();$('play').textContent='Start';
+ lock?.release?.();pos=0;queue=null;playing=false;run++;endDict();playIs('Start');
  const bad=Object.values(marks).filter(m=>m.bad).length;stage(bad?'End of scene':'End of scene. No mistakes.',bad?bad+(bad===1?' line missed.':' lines missed.'):'');if(bad)summary()}
 function endDict(){if(dictOn){dictOn=false;dict.stop().catch(()=>{})}}
-function pause(){run++;playing=false;stopAll();hush();endDict();act=null;$('play').textContent='Resume';ready()}
-function ready(){const x=items[pos];stage(playing?'':x&&x.t==='line'?(isMe(x)?'Next up: your line':'Next up: '+x.who):'Ready',pos?'':'Press “Start”, or tap any line to begin from there.')}
+const playIs=t=>{const b=$('play');b.title=b.querySelector('.sr').textContent=t;b.classList.toggle('on',t==='Pause')};
+function pause(){run++;playing=false;stopAll();hush();endDict();act=null;playIs('Resume');ready()}
+function ready(){const x=items[pos];stage(playing?'':x&&x.t==='line'?(isMe(x)?'Next up: your line':'Next up: '+x.who):'Ready',pos?'':'Press play, or tap a line to start there.')}
 function focus(i){document.querySelector('.cur')?.classList.remove('cur');const b=$('l'+i);if(!b)return;b.classList.add('cur');const s=$('sheet');s.scrollTo({top:b.offsetTop-s.clientHeight*.28,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function go(i){queue=null;pos=Math.max(0,Math.min(items.length-1,i));focus(pos);if(playing)play(pos);else ready()}
 function step(d){let i=pos+d;while(items[i]&&items[i].t!=='line')i+=d;if(items[i])go(i)}
@@ -548,7 +552,7 @@ for(const k of ['gap','sil','rate'])$('s-'+k).oninput=e=>setC(k,+e.target.value)
 for(const k of ['fault','strict','show'])$('s-'+k).onchange=e=>{setC(k,e.target.value);if(k==='show')drawSheet()};
 for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).onchange=e=>setC(k,e.target.checked);
 function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=refine(parse(P.text),P.skip);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
- $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;$('play').textContent='Start';ready()}
+ $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;playIs('Start');ready()}
 $('lib').onchange=e=>open(e.target.value);
 
 // ---------- ventana de grabaciones ----------
@@ -619,6 +623,6 @@ const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')
 open(S.cur);loadVoices();drawCfg();navigator.storage?.persist?.().catch(()=>{});
 if(IOS&&syn&&!voices.length){let n=0;const t=setInterval(()=>{loadVoices();if(voices.length||++n>20)clearInterval(t)},250)}
 if(window.claude?.use){claude.use('tts').then(t=>{if(t){tts=t;drawCast()}}).catch(()=>{});
- claude.use('dictation').then(d=>{if(!d)return;dict=d;if(engine==='none')engine='dict';d.onFinal(e=>feed&&feed('f',e.text));d.onPartial(e=>feed&&feed('p',e.text));d.onState(e=>{if(e.state==='idle'&&dictOn){dictOn=false;if(playing&&usesMic()){pause();warn('The microphone stopped. Press “Resume” to go on.')}}})}).catch(()=>{})}
+ claude.use('dictation').then(d=>{if(!d)return;dict=d;if(engine==='none')engine='dict';d.onFinal(e=>feed&&feed('f',e.text));d.onPartial(e=>feed&&feed('p',e.text));d.onState(e=>{if(e.state==='idle'&&dictOn){dictOn=false;if(playing&&usesMic()){pause();warn('The microphone stopped. Press play to go on.')}}})}).catch(()=>{})}
 }
 </script></body></html>
