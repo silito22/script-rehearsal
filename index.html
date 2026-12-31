@@ -67,6 +67,8 @@ dialog button{background:var(--rose)}dialog button.main{background:var(--red);co
 dialog .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #found{margin:10px 0;font-weight:600}
 #who{border:0;padding:0;margin:10px 0}#who legend{font-weight:600;padding:0;margin-bottom:4px}#who label{align-items:flex-start;padding:8px 0;border-top:1px solid #e6d3d6}#who input{accent-color:var(--red)}#who small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+#r-list>div{border-top:1px solid #e6d3d6;padding:12px 0}#r-list p{margin:0 0 6px}#r-st{font-weight:600}.pc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}.pc small{grid-column:1/-1;color:var(--soft);font-size:14px}.tag{font-weight:700;font-size:14px}.tag.ok{color:var(--ok)}.tag.no{color:var(--soft)}.tag.ch{color:var(--bad)}
+#r-foot{position:sticky;bottom:-22px;background:#fff;padding:12px 0}.rc{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:8px}
 #drop{border:2px dashed #bb979d;border-radius:6px;padding:12px;margin-bottom:12px}
 #drop.over{background:var(--rose)}
 #sum li{margin-bottom:12px}
@@ -121,6 +123,11 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <label for="e-text">Or paste the text. Write each line as “NAME: text”, or the name in capitals with the line below it.</label>
 <textarea id="e-text" spellcheck="false"></textarea><div id="found" role="status"></div><fieldset id="who" hidden><legend>Who speaks in this script? Untick anything that isn’t a character.</legend><div id="who-l"></div></fieldset>
 <div class="foot"><button id="e-save" class="main">Save and rehearse</button><button id="e-cancel">Cancel</button><button id="e-del">Delete script</button></div></dialog>
+<dialog id="rec" aria-labelledby="rt"><h2 id="rt"></h2>
+<p>Add recordings of this character, for example from your scene partner. I cut them at the silences and match each piece to its line. Lines without a recording use the chosen voice.</p>
+<div class="row"><label>What’s in the audio<select id="r-what"></select></label><label>Audio files, or a matched voice file<input type="file" id="r-file" multiple accept="audio/*,.m4a,.mp3,.wav,.aac,.json,application/json"></label></div>
+<p id="r-st" role="status"></p><div id="r-list"></div>
+<div class="foot" id="r-foot"><button id="r-save" class="main">Save recordings</button><button id="r-x">Close</button><button id="r-del">Delete recordings</button></div></dialog>
 <dialog id="sum-d" aria-labelledby="st"><h2 id="st"></h2><ol id="sum"></ol><div class="foot"><button id="r-fail" class="main">Run only the missed lines</button><button id="r-close">Close</button></div></dialog>
 
 <script id="core">
@@ -234,11 +241,30 @@ function early(exp,said,o){if(said.length<3)return null;const r=align(exp,said,{
 function faults(ops){const g=[];let c=null;for(const x of ops){if(x.op==='ok'){c=null;continue}if(!c)g.push(c={e:[],s:[]});if(x.e)c.e.push(x.e);if(x.s)c.s.push(x.s)}
  return g.map(c=>({e:c.e.join(' '),s:c.s.join(' ')}))}
 const tell=f=>f.e&&f.s?`You said “${f.s}”. It’s “${f.e}”.`:f.e?`You skipped “${f.e}”.`:`You added “${f.s}”.`;
-return{parse,guess,refine,cast,spoken,toks,align,early,faults,tell,num}})();
+// Trozos con voz de una grabación: [inicio, fin] en segundos
+function pieces(x,rate,hole=.45){const h=rate*.02|0,n=x.length/h|0,db=new Float32Array(n);for(let i=0;i<n;i++){let e=0;for(let j=i*h;j<(i+1)*h;j++)e+=x[j]*x[j];db[i]=10*Math.log10(e/h+1e-9)}
+ const o=[...db].sort((a,b)=>a-b),lo=o[n*.1|0],hi=o[n*.95|0]??0;if(!(hi-lo>8))return n?[[0,x.length/rate]]:[];const th=lo+(hi-lo)*.35,out=[];let s=-1,g=0;
+ const end=()=>{if(s>=0&&g-s>=6)out.push([s*.02,(g+1)*.02]);s=-1};for(let i=0;i<n;i++){if(db[i]>th){if(s<0)s=i;g=i}else if(s>=0&&(i-g)*.02>hole)end()}end();return out}
+const secs=t=>{t=spoken(t);return((t.match(/[\p{L}\d]/gu)||[]).length*62+(t.match(/[,;:–—]\s/g)||[]).length*120+(t.match(/[.!?…]+\s/g)||[]).length*250)/1000+.15};
+// Reparte los trozos entre las líneas, siempre en orden. Una línea puede faltar y un trozo puede sobrar.
+function spread(L,S,cost,skipL,skipS,maxRun=14){const N=L,M=S,D=Array.from({length:N+1},()=>new Float64Array(M+1).fill(1e9)),B=Array.from({length:N+1},()=>new Int16Array(M+1));D[0][0]=0;
+ for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const d=D[i][j];if(d>=1e9)continue;const go=(a,b,c,k)=>{if(d+c<D[a][b]-1e-9){D[a][b]=d+c;B[a][b]=k}};
+  if(j<M)go(i,j+1,skipS(j),-1);if(i<N){go(i+1,j,skipL(i),0);for(let k=1;k<=maxRun&&j+k<=M;k++){const c=cost(i,j,j+k-1);if(c===null)break;go(i+1,j+k,c,k)}}}
+ const asg=Array(M).fill(-1);let i=N,j=M;while(i||j){const k=B[i][j];if(k===-1){j--}else{i--;for(let q=0;q<k;q++)asg[--j]=i}}return{asg,cost:D[N][M]}}
+// Con transcripción: por las palabras dichas
+function byText(lines,segs,lang){const E=lines.map(l=>toks(l,lang)),W=segs.map(s=>toks(s.text||'',lang));
+ return spread(lines.length,segs.length,(i,a,b)=>{let w=[];for(let q=a;q<=b;q++)w=w.concat(W[q]);if(w.length>E[i].length*2+6)return null;if(!w.length)return 3;const al=align(E[i],w,{strict:0,lang}),ok=al.ops.filter(o=>o.op==='ok').length;return al.errs*.8-ok},()=>0,j=>W[j].length*.35).asg}
+// Sin transcripción: por lo que debería durar cada línea y por los huecos
+function byTime(lines,segs,between){const E=lines.map(secs);let best=null;
+ for(const k of [.75,.9,1.05,1.25,1.5]){const r=spread(lines.length,segs.length,(i,a,b)=>{let hole=0,big=0;for(let q=a+1;q<=b;q++){const g=segs[q].a-segs[q-1].b;hole+=Math.min(g,.7);big+=Math.max(0,g-.9)}
+   const d=segs.slice(a,b+1).reduce((t,q)=>t+q.b-q.a,0)+hole*.5,e=E[i]*k;if(d>e*3+3)return null;const x=Math.log((d+.4)/(e+.4))/.38;let c=x*x+big*.9;
+   if(a){const g=segs[a].a-segs[a-1].b;c+=Math.max(0,1.3-g)*1.6;const T=between&&between[i];if(T)c+=Math.min(1.5,Math.abs(Math.log((g+.8)/(T+.8))))*.5}return c},()=>4,j=>1.2+(segs[j].b-segs[j].a)*1.5);if(!best||r.cost<best.cost)best=r}
+ return best.asg}
+return{pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell,num}})();
 </script>
 <script>
 {
-const $=i=>document.getElementById(i),{parse,guess,refine,cast,spoken,toks,align,early,faults,tell}=Core;
+const $=i=>document.getElementById(i),{pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell}=Core;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const DEMO=`SCENE 1. THE KITCHEN, NIGHT
 
@@ -306,16 +332,24 @@ function elAudio(text,id){const k0=[id,C.rate,text].join('|');return flying[k0]=
    if(q.ok){const b=await q.arrayBuffer();dbPut(m+'|'+k0,b);return b}
    const e=await elErr(q);if(!e.fatal&&(q.status===400||q.status===422||q.status===403)&&elModel<MODELS.length-1){elModel++;continue}throw e}
  })().finally(()=>{delete flying[k0]})}
-async function elSpeak(text,id){let buf,stuck=false;
+// El reloj del audio se para si el iPhone lo interrumpe; se reanuda donde iba y no se pierde nada. Devuelve false si se atasca.
+async function playBuf(buf){let stuck=false;
+ await cancelable(f=>{const n=ac.createBufferSource();n.buffer=buf;n.connect(ac.destination);n.onended=()=>{clearInterval(t);f()};let at=ac.currentTime,still=0;const go=()=>{if(ac.state!=='running')ac.resume().catch(()=>{});if(ac.currentTime===at){if(++still>10){clearInterval(t);n.onended=null;try{n.stop()}catch{}stuck=true;vnote('AUDIO stuck, state '+ac.state);f()}}else{still=0;at=ac.currentTime}};go();n.start();const t=setInterval(go,250);return()=>{clearInterval(t);n.onended=null;try{n.stop()}catch{}}});
+ if(stuck){try{ac.close()}catch{}ac=null}return !stuck}
+// ---------- grabaciones de compañeros ----------
+const recKey=i=>{const x=items[i],t=toks(x.text,P.lang).map(w=>w.k).join(' ');let n=0;for(let j=0;j<i;j++)if(items[j].who===x.who&&toks(items[j].text,P.lang).map(w=>w.k).join(' ')===t)n++;return['rec',P.id,x.who,t,n].join('|')};
+const recOf=who=>P.rec&&P.rec[who];const recHas=i=>{const k=recOf(items[i].who);return!!(k&&k.keys[recKey(i)])};
+async function say(x,i){const c=recOf(x.who);if(c&&c.on&&recHas(i)){const b=await dbGet(recKey(i));if(b)try{ac=ac||new AudioContext();const buf=await ac.decodeAudioData(b.slice(0));if(!playing&&!solo)return;if(await playBuf(buf))return}catch(e){vnote('REC '+e.message)}}return speak(x.text,x.who)}
+let solo=false;
+async function elSpeak(text,id){let buf;
  const got=await cancelable(f=>{elAudio(text,id).then(async b=>{ac=ac||new AudioContext();buf=await ac.decodeAudioData(b.slice(0));f('ok')}).catch(e=>{if(e.fatal)elStop=e.message;warn(e.status?e.message:'I couldn’t reach ElevenLabs. Using the phone voice for this line.');f('no')});return()=>{}});
  if(got==='stop')return true;if(!buf)return false;
- // El reloj del audio se para si el iPhone lo interrumpe; se reanuda donde iba y no se pierde nada.
- await cancelable(f=>{const n=ac.createBufferSource();n.buffer=buf;n.connect(ac.destination);n.onended=()=>{clearInterval(t);f()};let at=ac.currentTime,still=0;const go=()=>{if(ac.state!=='running')ac.resume().catch(()=>{});if(ac.currentTime===at){if(++still>10){clearInterval(t);n.onended=null;try{n.stop()}catch{}stuck=true;vnote('AUDIO stuck, state '+ac.state);f()}}else{still=0;at=ac.currentTime}};go();n.start();const t=setInterval(go,250);return()=>{clearInterval(t);n.onended=null;try{n.stop()}catch{}}});if(stuck){try{ac.close()}catch{}ac=null}return !stuck}
+ return playBuf(buf)}
 const elFor=who=>{if(!elKey||elStop)return'';const id=voiceFor(who).id;return id.startsWith('el:')?id:''};
-async function ahead(i){let k=0;for(let j=i+1;j<items.length&&k<2;j++){const x=items[j];if(x.t!=='line'||isMe(x)||queue&&!queue.has(j))continue;k++;const v=elFor(x.who);if(v)await elAudio(x.text,v).catch(()=>{})}}
+async function ahead(i){let k=0;for(let j=i+1;j<items.length&&k<2;j++){const x=items[j];if(x.t!=='line'||isMe(x)||queue&&!queue.has(j))continue;k++;if(recOf(x.who)?.on&&recHas(j))continue;const v=elFor(x.who);if(v)await elAudio(x.text,v).catch(()=>{})}}
 $('el-go').onclick=async()=>{const k=$('el-key').value.trim();if(!k)return elSay('Paste your key first.');elSay('Connecting');try{await elConnect(k);try{localStorage.setItem('ensayo.el',k)}catch{}$('el-key').value='';elUI();elSay('Connected. Pick a voice for each character above.')}catch(e){elSay(e.status?e.message:'I couldn’t reach ElevenLabs. '+(e.message||''))}};
 $('el-bye').onclick=()=>{elKey='';elV=[];try{localStorage.removeItem('ensayo.el')}catch{}elUI();elSay('Disconnected. The key has been removed from this phone.')};
-$('el-prep').onclick=async()=>{if(!elKey)return;const b=$('el-prep');b.disabled=true;const l=items.filter(x=>x.t==='line'&&!isMe(x)&&elFor(x.who));try{let n=0;for(const x of l){elSay('Preparing '+(++n)+' of '+l.length);await elAudio(x.text,elFor(x.who))}elSay('Ready. These lines are saved on this phone and won’t use credits again.')}catch(e){if(e.fatal)elStop=e.message;elSay(e.message)}b.disabled=false};
+$('el-prep').onclick=async()=>{if(!elKey)return;const b=$('el-prep');b.disabled=true;const l=items.filter((x,i)=>x.t==='line'&&!isMe(x)&&elFor(x.who)&&!(recOf(x.who)?.on&&recHas(i)));try{let n=0;for(const x of l){elSay('Preparing '+(++n)+' of '+l.length);await elAudio(x.text,elFor(x.who))}elSay('Ready. These lines are saved on this phone and won’t use credits again.')}catch(e){if(e.fatal)elStop=e.message;elSay(e.message)}b.disabled=false};
 if(!window.claude){$('el').hidden=false;let k='';try{k=localStorage.getItem('ensayo.el')||''}catch{}if(k)elConnect(k).then(()=>{elUI();elSay('Connected.')},e=>elSay(e.status?e.message:'No connection to ElevenLabs. Reload to try again.'))}
 const isMe=x=>x.t==='line'&&P.me.includes(x.who);
 const cancelable=(start)=>new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;stopFns.delete(st);res(v)};const st=()=>{off&&off();fin('stop')};stopFns.add(st);const off=start(fin)});
@@ -412,7 +446,7 @@ async function mine(x,i,id){
  for(let tries=1;;){
   if(C.mode==='gap'){const w=toks(x.text,P.lang).length,ms=(C.long?Math.max(C.gap,w/2.3+1.5):C.gap)*1000;
    stage('Your turn, '+x.who,'',' ','hear');const r=await waitTap(ms);if(id!==run||r==='stop')return;
-   stage('Check: this was your line',spoken(x.text));reveal(i);await speak(x.text,x.who);return}
+   stage('Check: this was your line',spoken(x.text));reveal(i);await say(x,i);return}
   if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
   stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
@@ -424,12 +458,12 @@ async function mine(x,i,id){
   if(!a.bad){if(!marks[i])mark(i,{});return}
   const fs=faults(a.ops);mark(i,{bad:1,fs,said:r.said});reveal(i);
   if(C.beep)tone(false);stage('That wasn’t right','','!','err');diff(a.ops);await wait(C.beep?600:200);if(id!==run)return;
-  if(C.tell){if(fs.length<=2)for(const f of fs){await speak(tell(f).replace(/[“”]/g,''),null,'en-US');if(id!==run)return}else{await speak('Not quite. The line is:',null,'en-US');if(id!==run)return;await speak(x.text,x.who);if(id!==run)return}}
+  if(C.tell){if(fs.length<=2)for(const f of fs){await speak(tell(f).replace(/[“”]/g,''),null,'en-US');if(id!==run)return}else{await speak('Not quite. The line is:',null,'en-US');if(id!==run)return;await say(x,i);if(id!==run)return}}
   else await wait(1800);
   if(id!==run)return;
   if(!C.retry||tries++>=3)return;hide(i)}
 }
-async function whisper(x,i){stage('Your line is',spoken(x.text));reveal(i);await speak(x.text,x.who);hide(i)}
+async function whisper(x,i){stage('Your line is',spoken(x.text));reveal(i);solo=true;await say(x,i);solo=false;hide(i)}
 function reveal(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text)}
 function hide(i){const t=$('l'+i)?.querySelector('.tx');if(t)fill(t,items[i].text,C.show)}
 async function play(from=pos){
@@ -443,7 +477,7 @@ async function play(from=pos){
   if(queue&&!queue.has(pos))continue;
   ahead(pos);
   if(x.t!=='line'){if(C.dirs&&!queue){focus(pos);stage('Stage direction',x.text);await speak(x.text.replace(/[()]/g,''),null)}}
-  else{focus(pos);if(isMe(x)){hide(pos);await mine(x,pos,id)}else{stage(x.who,spoken(x.text));await speak(x.text,x.who)}}
+  else{focus(pos);if(isMe(x)){hide(pos);await mine(x,pos,id)}else{stage(x.who,spoken(x.text));await say(x,pos)}}
   if(id!==run){lock?.release?.();return}
   hide(pos)}
  lock?.release?.();pos=0;queue=null;playing=false;run++;endDict();$('play').textContent='Start';
@@ -481,7 +515,9 @@ function drawCast(){const n=cast(items),box=$('cast');box.textContent='';const l
   if(!s.length)s.add(new Option('No voices in this browser',''));s.value=cur.id;if(s.selectedIndex<0)s.selectedIndex=0;
   s.onchange=()=>{P.voices[r]={...P.voices[r],v:s.value};g.disabled=/^(claude|el):/.test(s.value);save()};
   const t=el('button','','Try');t.onclick=async()=>{if(playing)pause();run++;stopAll();hush();unlockVoice();try{ac=ac||new AudioContext();ac.resume()}catch{}const x=items.find(z=>z.who===r);await speak(x.text.length>160&&!elFor(r)?spoken(x.text).slice(0,140):x.text,r)};v.append(s,t);w.append(v);
-  const p=el('label','p','Pitch');g.type='range';g.id='pi'+k;g.min=.5;g.max=1.6;g.step=.05;g.value=cur.pitch;g.disabled=/^(claude|el):/.test(cur.id);g.onchange=()=>{P.voices[r]={...P.voices[r],p:+g.value};save()};p.append(g);w.append(p);box.append(w)})}
+  const p=el('label','p','Pitch');g.type='range';g.id='pi'+k;g.min=.5;g.max=1.6;g.step=.05;g.value=cur.pitch;g.disabled=/^(claude|el):/.test(cur.id);g.onchange=()=>{P.voices[r]={...P.voices[r],p:+g.value};save()};p.append(g);w.append(p);
+  const rc=el('div','rc'),rb=el('button','line','Recordings'),mineL=items.map((x,i)=>i).filter(i=>items[i].who===r),have=mineL.filter(recHas).length;rb.id='rc'+k;rb.onclick=()=>recOpen(r);rc.append(rb);
+  if(have){const lb=el('label','c'),cb=el('input');cb.type='checkbox';cb.id='ro'+k;cb.checked=P.rec[r].on;cb.onchange=()=>{P.rec[r].on=cb.checked;save()};lb.append(cb,'Use them ('+have+' of '+mineL.length+' lines)');rc.append(lb)}w.append(rc);box.append(w)})}
 const nf=String;
 function drawCfg(){for(const m of ['listen','gap','tap'])$('m-'+m).checked=C.mode===m;$('o-gap').hidden=C.mode!=='gap';$('o-listen').hidden=C.mode!=='listen';$('o-fault').hidden=C.fault==='off';
  for(const k of ['gap','sil','rate','fault','strict','show'])$('s-'+k).value=C[k];for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).checked=C[k];
@@ -503,6 +539,46 @@ for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).onchange=e=>setC(
 function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=refine(parse(P.text),P.skip);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
  $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;$('play').textContent='Start';ready()}
 $('lib').onchange=e=>open(e.target.value);
+
+// ---------- ventana de grabaciones ----------
+let RV=null;const RATE=24000;
+async function decode(buf){try{const o=new (window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,RATE);return await o.decodeAudioData(buf.slice(0))}catch{ac=ac||new AudioContext();return ac.decodeAudioData(buf.slice(0))}}
+const mono=b=>{const x=b.getChannelData(0);if(b.numberOfChannels<2)return x;const y=b.getChannelData(1),o=new Float32Array(x.length);for(let i=0;i<o.length;i++)o[i]=(x[i]+y[i])/2;return o};
+function wav(parts,rate){let pk=.01;for(const p of parts)for(let i=0;i<p.length;i++){const a=Math.abs(p[i]);if(a>pk)pk=a}const g=Math.min(6,.9/pk),n=parts.reduce((a,p)=>a+p.length,0),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ let o=44;for(const p of parts)for(let i=0;i<p.length;i++,o+=2)v.setInt16(o,p[i]*g*32767,true);return b}
+// Un trozo, con un poco de aire a los lados; los trozos seguidos de un mismo archivo conservan sus pausas
+function cut(list){const out=[];for(let i=0;i<list.length;){let j=i;while(list[j+1]&&list[j+1].src===list[i].src&&list[j+1].n===list[j].n+1)j++;const {x,rate}=list[i].src;out.push(x.subarray(Math.max(0,(list[i].a-.12)*rate|0),Math.min(x.length,(list[j].b+.22)*rate|0)));i=j+1}return wav(out,list[0].src.rate)}
+let solot=null;async function listenTo(get){if(playing)pause();stopAll();hush();try{ac=ac||new AudioContext();ac.resume()}catch{}const me=solot={};solo=true;session('playback');try{const b=await get();if(b&&solot===me)await playBuf(await ac.decodeAudioData(b.slice(0)))}catch(e){$('r-st').textContent='I couldn’t play that.'}if(solot===me)solo=false}
+const dbSet=async(k,v)=>{const d=await dbp;if(!d)throw new Error('This browser can’t store recordings. Turn off private browsing.');return new Promise((ok,no)=>{const t=d.transaction('a','readwrite');v===null?t.objectStore('a').delete(k):t.objectStore('a').put(v,k);t.oncomplete=ok;t.onerror=t.onabort=()=>no(new Error('There isn’t enough space on this phone to save the recordings.'))})};
+function recOpen(who){if(playing)pause();RV={who,lines:items.map((x,i)=>i).filter(i=>items[i].who===who),segs:[],asg:[]};$('rt').textContent='Recordings of '+who;$('r-file').value='';$('r-st').textContent='';$('r-del').textContent='Delete recordings';RV.arm=0;
+ const w=$('r-what');w.textContent='';w.add(new Option('Several lines, in script order','auto'));RV.lines.forEach((i,k)=>w.add(new Option('Only: '+spoken(items[i].text).slice(0,60),k)));recDraw();$('rec').showModal()}
+const state=k=>{const i=RV.lines[k],mineS=RV.segs.filter((_,q)=>RV.asg[q]===k);if(!mineS.length)return recHas(i)?['ok','Saved']:['no','No recording'];
+ if(!mineS.some(s=>s.text!=null)){const d=mineS.reduce((a,q)=>a+q.b-q.a,0),e=secs(items[i].text);return d>e*2.2+1||d<e*.45-.3?['ch','Check this one']:['ok','Matched by length']}
+ const E=toks(items[i].text,P.lang),a=align(E,toks(mineS.map(s=>s.text||'').join(' '),P.lang),{strict:0,lang:P.lang});return a.errs<=Math.max(1,E.length*.3)?['ok','Words match']:['ch','Check this one']};
+function recDraw(){const L=$('r-list');L.textContent='';const opts=RV.lines.map((i,k)=>[k,(k+1)+'. '+spoken(items[i].text).slice(0,50)]);
+ const piece=q=>{const s=RV.segs[q],d=el('div','pc'),b=el('button','','Play'),c=el('select');b.onclick=()=>listenTo(()=>cut([s]));c.setAttribute('aria-label','Line for this piece');c.add(new Option('Not used',-1));opts.forEach(([k,t])=>c.add(new Option(t,k)));c.value=RV.asg[q];c.onchange=()=>{RV.asg[q]=+c.value;recDraw()};d.append(b,c);if(s.text)d.append(el('small','','Heard: '+s.text));return d};
+ RV.lines.forEach((i,k)=>{const d=el('div'),[c,t]=state(k),h=el('p');h.append(el('strong','',(k+1)+'. '),spoken(items[i].text));d.append(h,el('span','tag '+c,t));const qs=RV.asg.map((a,q)=>a===k?q:-1).filter(q=>q>=0);
+  if(qs.length)qs.forEach(q=>d.append(piece(q)));else if(recHas(i)){const f=el('div','foot'),b=el('button','','Play'),x=el('button','','Remove');b.onclick=()=>listenTo(()=>dbGet(recKey(i)));x.onclick=async()=>{await dbSet(recKey(i),null).catch(()=>{});delete P.rec[RV.who].keys[recKey(i)];save();recDraw();drawCast()};f.append(b,x);d.append(f)}L.append(d)});
+ const un=RV.asg.map((a,q)=>a<0?q:-1).filter(q=>q>=0);if(un.length){const d=el('div');d.append(el('p','','Pieces not used ('+un.length+')'));un.forEach(q=>d.append(piece(q)));L.append(d)}
+ $('r-save').disabled=!RV.asg.some(a=>a>=0);$('r-del').hidden=!RV.lines.some(recHas)}
+$('r-file').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})),me=RV;if(!fs.length)return;const st=t=>{$('r-st').textContent=t};
+ try{const segs=[],what=$('r-what').value;for(const f of fs){st('Reading '+f.name);
+   if(/\.json$/i.test(f.name)||f.type==='application/json'){const j=JSON.parse(await f.text());if(!Array.isArray(j.pieces))throw new Error('That file isn’t a voice file from this app.');let n=0;for(const p of j.pieces){const b=Uint8Array.from(atob(p.audio),c=>c.charCodeAt(0)).buffer,d=await decode(b);segs.push({src:{x:mono(d),rate:d.sampleRate},n:0,a:0,b:d.duration,text:p.text||''});if(!(++n%10))st('Reading '+n+' of '+j.pieces.length)}}
+   else{const d=await decode(await f.arrayBuffer()),src={x:mono(d),rate:d.sampleRate};const ps=what==='auto'?pieces(src.x,src.rate):[(q=>[q[0]?.[0]??0,q[q.length-1]?.[1]??d.duration])(pieces(src.x,src.rate))];ps.forEach(([a,b],n)=>segs.push({src,n,a,b}))}}
+  if(RV!==me)return;if(!segs.length)throw new Error('I couldn’t hear anyone in that audio.');
+  // tiempo seguido entre archivos para poder medir los huecos
+  let off=0,last=null;const T=segs.map(s=>{if(last&&last.src!==s.src)off+=last.b+4;last=s;return{a:s.a+off,b:s.b+off,text:s.text}});
+  if(what!=='auto')RV.asg=segs.map(()=>+what);
+  else{const free=RV.lines.map((i,k)=>k).filter(k=>!recHas(RV.lines[k])),use=free.length?free:RV.lines.map((i,k)=>k),tx=use.map(k=>items[RV.lines[k]].text);st('Matching pieces to lines');await new Promise(k=>setTimeout(k,30));
+   const between=use.map(k=>{let t=0;for(let i=RV.lines[k]-1;i>=0&&items[i].who!==RV.who;i--)if(items[i].t==='line')t+=secs(items[i].text);return t});
+   const a=segs.every(s=>s.text!=null)?byText(tx,T,P.lang):byTime(tx,T,between);RV.asg=a.map(k=>k<0?-1:use[k])}
+  RV.segs=segs;recDraw();const n=new Set(RV.asg.filter(a=>a>=0)).size,ch=RV.lines.filter((_,k)=>state(k)[0]==='ch').length,no=RV.lines.filter((_,k)=>state(k)[0]==='no').length;
+  st(n+' of '+RV.lines.length+' lines have a recording.'+(ch?' '+ch+' to check.':'')+(no?' '+no+' missing.':'')+' Listen, fix anything that’s wrong, then save.')
+ }catch(x){st(x.name==='EncodingError'||/decode/i.test(x.message)?'This phone can’t read that audio format. Try M4A, MP3 or WAV.':x.message||'I couldn’t read that audio.')}e.target.value=''};
+$('r-save').onclick=async()=>{const b=$('r-save');b.disabled=true;try{P.rec=P.rec||{};const c=P.rec[RV.who]=P.rec[RV.who]||{on:true,keys:{}};c.on=true;for(let k=0;k<RV.lines.length;k++){const l=RV.segs.filter((_,q)=>RV.asg[q]===k);if(!l.length)continue;const key=recKey(RV.lines[k]);await dbSet(key,cut(l));c.keys[key]=1}save();RV.segs=[];RV.asg=[];recDraw();drawCast();$('r-st').textContent='Saved on this phone.'}catch(e){$('r-st').textContent=e.message;b.disabled=false}};
+$('r-del').onclick=async()=>{if(!RV.arm){RV.arm=1;$('r-del').textContent='Press again to delete';return}for(const k of Object.keys(P.rec[RV.who].keys))await dbSet(k,null).catch(()=>{});delete P.rec[RV.who];save();RV.arm=0;$('r-del').textContent='Delete recordings';recDraw();drawCast()};
+$('r-x').onclick=()=>$('rec').close();$('rec').addEventListener('close',()=>{solot=null;solo=false;stopAll();RV=null});
 
 // ---------- añadir y editar ----------
 let ed=null,arm=0;
