@@ -70,6 +70,7 @@ dialog .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #drop{border:2px dashed #bb979d;border-radius:6px;padding:12px;margin-bottom:12px}
 #drop.over{background:var(--rose)}
 #sum li{margin-bottom:12px}
+#vlog{font:13px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--deep);padding:10px;border-radius:6px}summary{min-height:44px;cursor:pointer}
 #set,#set-x{display:none}
 @media(max-width:860px){html,body{height:100%;overflow:hidden}body{height:100dvh}
 main{display:flex;flex-direction:column;padding-bottom:0}#sheet{flex:1;min-height:0;padding-top:14px;-webkit-overflow-scrolling:touch}
@@ -102,8 +103,13 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <p class="hint">If you go blank, say “line” and I’ll give it to you. Wear headphones so the microphone doesn’t hear the other voices.</p></div></section>
 <section><h2>Characters</h2><div id="cast"></div>
 <label class="c"><input type="checkbox" id="s-dirs"> Read stage directions too</label></section>
+<section id="el" hidden><h2>Natural voices</h2>
+<div id="el-off"><p class="hint">The voices built into Safari sound robotic. Connect your own ElevenLabs account for voices that act the lines.</p>
+<div class="f"><span><label for="el-key">ElevenLabs API key</label></span><input type="password" id="el-key" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button id="el-go">Connect</button>
+<p class="hint">The key stays on this phone and is only sent to ElevenLabs. So is the text of the lines it reads.</p></div>
+<div id="el-on" hidden><button id="el-prep">Get this scene ready</button> <button id="el-bye" class="line">Disconnect</button></div><p class="hint" id="el-st" role="status"></p></section>
 <section><h2>My lines on screen</h2><div class="f"><select id="s-show" aria-label="My lines on screen"><option value="all">In full</option><option value="ini">First letter of each word</option><option value="none">Hidden</option></select></div>
-<div class="f"><span><label for="s-rate">Voice speed</label><output id="v-rate"></output></span><input type="range" id="s-rate" min=".6" max="1.6" step=".1"></div></section><button id="set-x" class="main">Done</button>
+<div class="f"><span><label for="s-rate">Voice speed</label><output id="v-rate"></output></span><input type="range" id="s-rate" min=".6" max="1.6" step=".1"></div></section><details><summary>Voice log</summary><p class="hint">If a voice cuts out, send a screenshot of this.</p><pre id="vlog">Nothing yet.</pre></details><button id="set-x" class="main">Done</button>
 </aside></main>
 <footer id="stage"><div id="warn" role="alert" hidden></div>
 <div id="now"><div id="dot" aria-hidden="true"></div><div><div id="msg" aria-live="polite"></div><div id="sub"></div></div></div>
@@ -276,26 +282,75 @@ function langVoices(l){const q=v=>(ROBOT.test(v.name)?20:0)+(v.lang.replace('_',
 const JOKE=/^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox)\b/i,ROBOT=/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|fred|junior|kathy|ralph|princess|agnes|bruce|vicki|victoria)\b/i;
 const PITCH=[1,.8,1.25,.65,1.45,.9,1.1];
 function voiceFor(who){const i=Math.max(0,roles.indexOf(who)),lv=langVoices(P.lang),s=P.voices[who]||{},n=lv.length;
- const id=s.v||(tts&&base(P.lang)==='en'&&i<4?'claude:'+['airy','rounded','glassy','buttery'][i]:n?lv[i%n].voiceURI:tts?'claude:'+Object.keys(CL)[i%4]:'');
+ const id=(s.v&&(!s.v.startsWith('el:')||elV.some(v=>v.id===s.v))?s.v:'')||(elV.length?elV[i%elV.length].id:'')||(tts&&base(P.lang)==='en'&&i<4?'claude:'+['airy','rounded','glassy','buttery'][i]:n?lv[i%n].voiceURI:tts?'claude:'+Object.keys(CL)[i%4]:'');
  return{id,pitch:s.p??(n&&i<n&&n>2?1:PITCH[i%PITCH.length]),v:lv.find(v=>v.voiceURI===id)||lv[0]}}
+// ---------- voces naturales (ElevenLabs, con la clave de quien ensaya) ----------
+const EL='https://api.elevenlabs.io/v1/';let elKey='',elV=[],elStop='',elModel=0;const MODELS=['eleven_v3','eleven_multilingual_v2'];
+const elSay=t=>{$('el-st').textContent=t||''};
+const elErr=async q=>{let d={};try{d=(await q.json()).detail||{}}catch{}const c=(d.status||d.code||'')+'',m=typeof d==='string'?d:d.message||'';
+ return Object.assign(new Error(/quota|credit/i.test(c+m)?'Your ElevenLabs credits have run out. Using the phone voices until they renew.':/permission/i.test(c+m)?'This ElevenLabs key lacks a permission. Allow Text to Speech and Voices (read), then connect again.':q.status===401?'ElevenLabs didn’t accept the key. Copy it again and reconnect.':q.status===429?'ElevenLabs is busy.':q.status===402||/paid|subscription|upgrade/i.test(c+m)?'That voice needs a paid ElevenLabs plan. Pick another one.':'ElevenLabs error '+q.status+(m?': '+m:'')),{status:q.status,fatal:/quota|credit|permission/i.test(c+m)||q.status===401})};
+async function elConnect(key){const q=await fetch(EL+'voices',{headers:{'xi-api-key':key}});if(!q.ok)throw await elErr(q);const v=(await q.json()).voices||[],g=x=>(x.labels&&x.labels.gender)||'',pr=x=>x.category==='premade'?0:x.category==='professional'?2:1;
+ v.sort((a,b)=>pr(a)-pr(b));const m=v.filter(x=>g(x)==='male'),f=v.filter(x=>g(x)==='female'),o=v.filter(x=>!m.includes(x)&&!f.includes(x)),out=[];for(let i=0;i<Math.max(m.length,f.length);i++){if(m[i])out.push(m[i]);if(f[i])out.push(f[i])}
+ elV=[...out,...o].map(x=>({id:'el:'+x.voice_id,name:x.name,note:[g(x),x.labels&&x.labels.accent].filter(Boolean).join(', ')}));if(!elV.length)throw new Error('This ElevenLabs account has no voices yet.');elKey=key;elStop=''}
+const elUI=()=>{$('el-off').hidden=!!elKey;$('el-on').hidden=!elKey;if(P)drawCast()};
+const dbp=new Promise(ok=>{try{const q=indexedDB.open('ensayo-audio',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
+const dbGet=async k=>{const d=await dbp;return d&&new Promise(ok=>{try{const q=d.transaction('a').objectStore('a').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()}catch{ok()}})};
+const dbPut=async(k,v)=>{const d=await dbp;try{d&&d.transaction('a','readwrite').objectStore('a').put(v,k)}catch{}};
+// Las indicaciones del guion que el modelo sabe interpretar: (whispering) -> [whispering]
+const TAG=/^(?:whisper\w*|shout\w*|yell\w*|laugh\w*|chuckl\w*|sigh\w*|cry\w*|sob\w*|angr\w*|sad\w*|excited\w*|nervous\w*|sarcastic\w*|quiet\w*|soft\w*|cold\w*|tired\w*|happ\w*|pleading|scared|afraid|calm\w*|serious\w*|confused|hesitant\w*|gasps?|desperate\w*|annoyed|bitter\w*|gent\w*|warm\w*|curious\w*|surprised|relieved|frustrated)$/i;
+const elText=(t,m)=>spoken(m==='eleven_v3'?t.replace(/\(\s*([^)]*?)\s*\)/g,(a,x)=>TAG.test(x)?' \u0001'+x.toLowerCase()+'\u0002 ':' '):t).replace(/\u0001/g,'[').replace(/\u0002/g,']');
+const flying={};
+function elAudio(text,id){const k0=[id,C.rate,text].join('|');return flying[k0]=flying[k0]||(async()=>{
+  for(const m of MODELS){const hit=await dbGet(m+'|'+k0);if(hit)return hit}
+  for(;;){const m=MODELS[elModel],q=await fetch(EL+'text-to-speech/'+id.slice(3)+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':elKey,'content-type':'application/json'},body:JSON.stringify({text:elText(text,m),model_id:m,...(C.rate!==1?{voice_settings:{speed:Math.min(1.2,Math.max(.7,C.rate))}}:{})})});
+   if(q.ok){const b=await q.arrayBuffer();dbPut(m+'|'+k0,b);return b}
+   const e=await elErr(q);if(!e.fatal&&(q.status===400||q.status===422||q.status===403)&&elModel<MODELS.length-1){elModel++;continue}throw e}
+ })().finally(()=>{delete flying[k0]})}
+async function elSpeak(text,id){let buf;
+ const got=await cancelable(f=>{elAudio(text,id).then(async b=>{ac=ac||new AudioContext();buf=await ac.decodeAudioData(b.slice(0));f('ok')}).catch(e=>{if(e.fatal)elStop=e.message;warn(e.status?e.message:'I couldn’t reach ElevenLabs. Using the phone voice for this line.');f('no')});return()=>{}});
+ if(got==='stop')return true;if(!buf)return false;
+ // El reloj del audio se para si el iPhone lo interrumpe; se reanuda donde iba y no se pierde nada.
+ await cancelable(f=>{const n=ac.createBufferSource();n.buffer=buf;n.connect(ac.destination);n.onended=()=>{clearInterval(t);f()};const go=()=>{if(ac.state!=='running')ac.resume().catch(()=>{})};go();n.start();const t=setInterval(go,250);return()=>{clearInterval(t);n.onended=null;try{n.stop()}catch{}}});return true}
+const elFor=who=>{if(!elKey||elStop)return'';const id=voiceFor(who).id;return id.startsWith('el:')?id:''};
+async function ahead(i){let k=0;for(let j=i+1;j<items.length&&k<2;j++){const x=items[j];if(x.t!=='line'||isMe(x)||queue&&!queue.has(j))continue;k++;const v=elFor(x.who);if(v)await elAudio(x.text,v).catch(()=>{})}}
+$('el-go').onclick=async()=>{const k=$('el-key').value.trim();if(!k)return elSay('Paste your key first.');elSay('Connecting');try{await elConnect(k);try{localStorage.setItem('ensayo.el',k)}catch{}$('el-key').value='';elUI();elSay('Connected. Pick a voice for each character above.')}catch(e){elSay(e.status?e.message:'I couldn’t reach ElevenLabs. '+(e.message||''))}};
+$('el-bye').onclick=()=>{elKey='';elV=[];try{localStorage.removeItem('ensayo.el')}catch{}elUI();elSay('Disconnected. The key has been removed from this phone.')};
+$('el-prep').onclick=async()=>{if(!elKey)return;const b=$('el-prep');b.disabled=true;const l=items.filter(x=>x.t==='line'&&!isMe(x)&&elFor(x.who));try{let n=0;for(const x of l){elSay('Preparing '+(++n)+' of '+l.length);await elAudio(x.text,elFor(x.who))}elSay('Ready. These lines are saved on this phone and won’t use credits again.')}catch(e){if(e.fatal)elStop=e.message;elSay(e.message)}b.disabled=false};
+if(!window.claude){$('el').hidden=false;let k='';try{k=localStorage.getItem('ensayo.el')||''}catch{}if(k)elConnect(k).then(()=>{elUI();elSay('Connected.')},e=>elSay(e.status?e.message:'No connection to ElevenLabs. Reload to try again.'))}
+const isMe=x=>x.t==='line'&&P.me.includes(x.who);
 const cancelable=(start)=>new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;stopFns.delete(st);res(v)};const st=()=>{off&&off();fin('stop')};stopFns.add(st);const off=start(fin)});
 function stopAll(){for(const f of [...stopFns])f()}
 const wait=ms=>cancelable(f=>{const t=setTimeout(f,ms);return()=>clearTimeout(t)});
-function chunks(t){const r=[];let c='';for(const s of t.match(/[^.!?…;]+[.!?…;]*["»)]*\s*|.+/g)||[t]){for(const w of s.length>180?s.match(/[^,]+,?|,/g):[s]){if((c+w).length>180&&c){r.push(c);c=''}c+=w}}if(c.trim())r.push(c);return r}
+const MAXC=100;
+function chunks(t){const r=[];let c='';const put=x=>{if(c&&(c+x).length>MAXC){r.push(c);c=''}c+=x};
+ for(const f of t.match(/[^.!?…;]*[.!?…;\s]+["”’»)]*\s*|[^.!?…;]+$/g)||[t]){if(f.length<=MAXC){put(f);continue}
+  for(const g of f.match(/[^,–—:]+[,–—:]*\s*|[,–—:]+\s*/g)){if(g.length<=MAXC){put(g);continue}for(const w of g.match(/\S+\s*/g)||[g])put(w)}}
+ if(c.trim())r.push(c);return r.reduce((a,x)=>{if(a.length&&!/[\p{L}\d]/u.test(x))a[a.length-1]+=x;else a.push(x);return a},[])}
+// Cuánto debería durar un trozo. Se afina con lo que tarda de verdad cada voz.
+const pace={},vlog=[];
+const est=t=>(t.match(/[\p{L}\d]/gu)||[]).length*62+(t.trim().match(/[,;:–—]\s/g)||[]).length*120+(t.trim().match(/[.!?…]+\s/g)||[]).length*250;
+const least=(k,t)=>{const a=pace[k]||[];const m=a.length>3?[...a].sort((x,y)=>x-y)[a.length>>1]*.8:.7;return est(t)*m/C.rate};
+const vnote=x=>{vlog.push(x);if(vlog.length>40)vlog.shift();const e=$('vlog');if(e)e.textContent=vlog.join('\n')};
 async function speak(text,who,lang=P.lang){
- text=spoken(text);if(!/[\p{L}\d]/u.test(text))return;const v=who?voiceFor(who):{id:tts&&!langVoices(lang).length?'claude:buttery':'',pitch:.95,v:langVoices(lang)[0]};lastSpoken=text;
+ const full=text;text=spoken(text);if(!/[\p{L}\d]/u.test(text))return;const v=who?voiceFor(who):{id:tts&&!langVoices(lang).length?'claude:buttery':'',pitch:.95,v:langVoices(lang)[0]};lastSpoken=text;
+ const ev=elV.length&&elKey&&!elStop?(who?(v.id.startsWith('el:')?v.id:''):elV[roles.length%elV.length].id):'';if(ev&&await elSpeak(full,ev))return;
  if(v.id.startsWith('claude:')&&tts&&engine!=='dict'){let ok=true;
   await cancelable(f=>{tts.speak(text.slice(0,2000),{voice:v.id.slice(7),rate:C.rate,language:lang}).then(()=>f(),e=>{ok=e&&(e.code==='stopped'||e.code==='not_granted');if(e&&e.reason==='viewer_stopped'&&playing)setTimeout(pause);if(e&&e.code==='not_granted')warn('Claude voices are turned off for this page. Pick another voice for '+(who||'the prompter')+'.');f()});return()=>tts.stop().catch(()=>{})});
   if(ok)return}
  if(!syn||!voices.length){loadVoices();if(!voices.length){warn('This browser has no voices installed. Open the page in Chrome, Edge or Safari on a computer, or install voices in your system settings.');await wait(Math.min(6000,text.length*60));return}}
+ const key=(v.v?v.v.voiceURI:'')+C.rate;
  for(const c of chunks(text)){let rest=c;
-  for(let tries=0;rest.trim()&&tries<4;tries++){let heard=-1,t0=Date.now();const now=rest;
-   const r=await cancelable(f=>{const u=new SpeechSynthesisUtterance(now);u.lang=v.v?v.v.lang:lang;if(v.v)u.voice=v.v;u.pitch=v.pitch;u.rate=C.rate;u.onstart=()=>{t0=Date.now()};u.onboundary=e=>{if(!e.name||e.name==='word')heard=Math.max(heard,e.charIndex)};u.onend=()=>f('end');u.onerror=()=>f('error');window._u=u;
+  for(let tries=1;rest.trim()&&tries<=4;tries++){let heard=-1,t0=performance.now();const now=rest;
+   const r=await cancelable(f=>{const u=new SpeechSynthesisUtterance(now);u.lang=v.v?v.v.lang:lang;if(v.v)u.voice=v.v;u.pitch=v.pitch;u.rate=C.rate;u.onstart=()=>{t0=performance.now()};u.onboundary=e=>{if(!e.name||e.name==='word')heard=Math.max(heard,e.charIndex)};u.onend=()=>f('end');u.onerror=e=>f('error '+(e&&e.error||''));window._u=u;
     const t=setTimeout(()=>{hush();f('late')},8000+now.length*250/C.rate);if(syn.paused)syn.resume();syn.speak(u);return()=>{clearTimeout(t);hush()}});
-   if(r==='stop')return;if(r==='late')break;
-   const lastWord=now.trimEnd().search(/\S+$/),full=heard>=0?heard>=lastWord:Date.now()-t0>=now.length*38/C.rate;
-   if(full||now.length<8&&r==='end')break;
-   if(heard>0)rest=now.slice(heard);if(await wait(250)==='stop')return}}
+   if(r==='stop')return;const ms=performance.now()-t0,need=least(key,now),last=now.trimEnd().search(/\S+$/);
+   // Solo cuenta como dicho si ha durado lo que debía y, cuando Safari lo dice, si ha llegado a la última palabra.
+   const ok=r==='end'&&ms>=need&&(heard<0||heard>=last);
+   vnote(`${ok?'ok ':'CUT'} ${r} ${Math.round(ms)}/${Math.round(need)}ms word ${heard}/${last} try ${tries} "${now.slice(0,24)}"`);
+   if(ok){(pace[key]=pace[key]||[]).push(ms*C.rate/Math.max(1,est(now)));if(pace[key].length>15)pace[key].shift();break}
+   if(r==='late')break;
+   if(heard>0&&heard<last)rest=now.slice(heard);
+   if(await wait(tries*300)==='stop')return}}
 }
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
@@ -341,7 +396,6 @@ function listen(text){
   act={next:()=>end('skip'),hint:()=>end('hint')};return off})}
 
 // ---------- ensayo ----------
-const isMe=x=>x.t==='line'&&P.me.includes(x.who);
 const waitTap=(ms)=>cancelable(f=>{const t0=Date.now();let t;const off=()=>{clearInterval(t);act=null};
  if(ms){const tick=()=>{const l=ms-(Date.now()-t0);if(l<=0){off();f('time')}else $('dot').textContent=Math.ceil(l/1000)};t=setInterval(tick,100);$('dot').textContent=Math.ceil(ms/1000)}
  act={next:()=>{off();f('skip')},hint:()=>{off();f('hint')}};return off});
@@ -355,7 +409,7 @@ async function mine(x,i,id){
   if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
   stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
-  session('play-and-record');const r=await listen(x.text);await micFree;session('playback');if(IOS)await wait(350);if(id!==run||r==='stop')return;
+  const r=await listen(x.text);await micFree;if(IOS)await wait(350);if(id!==run||r==='stop')return;
   if(r.why==='skip')return;
   if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
   if(C.fault==='off')return;
@@ -375,11 +429,12 @@ async function play(from=pos){
  stopAll();hush();warn('');const id=++run;playing=true;$('play').textContent='Pause';unlockVoice();const mic=unlockMic();
  try{ac=ac||new AudioContext();ac.resume()}catch{}
  if(C.mode==='listen'&&engine==='dict')startDict();
- if(!await mic||id!==run)return;session('playback');
+ if(!await mic||id!==run)return;session(C.mode==='listen'&&engine==='web'?'play-and-record':'playback');
  let lock;try{lock=await navigator.wakeLock?.request('screen')}catch{}
  if(id!==run){lock?.release?.();return}
  for(pos=from;pos<items.length;pos++){const x=items[pos];
   if(queue&&!queue.has(pos))continue;
+  ahead(pos);
   if(x.t!=='line'){if(C.dirs&&!queue){focus(pos);stage('Stage direction',x.text);await speak(x.text.replace(/[()]/g,''),null)}}
   else{focus(pos);if(isMe(x)){hide(pos);await mine(x,pos,id)}else{stage(x.who,spoken(x.text));await speak(x.text,x.who)}}
   if(id!==run){lock?.release?.();return}
@@ -413,12 +468,13 @@ function drawCast(){const n=cast(items),box=$('cast');box.textContent='';const l
  roles.forEach((r,k)=>{const w=el('div','who'),top=el('div','top'),me=P.me.includes(r);top.append(el('strong','',r+' ('+n[r]+')'));
   const l=el('label','c'),c=el('input');c.type='checkbox';c.id='me'+k;c.checked=me;c.onchange=()=>{if(playing)pause();P.me=c.checked?[...P.me,r]:P.me.filter(z=>z!==r);save();drawCast();drawSheet();ready()};l.append(c,'That’s me');top.append(l);w.append(top);
   const g=el('input'),v=el('div','v'),s=el('select'),cur=voiceFor(r);s.id='vo'+k;s.setAttribute('aria-label','Voice for '+r);
+  elV.forEach(o=>s.add(new Option(o.name+(o.note?' ('+o.note+')':''),o.id)));
   lv.forEach(o=>s.add(new Option(o.name.replace(/^Microsoft |\s*-\s*.*$|Online \(Natural\)/g,'')+' ('+o.lang+')',o.voiceURI)));
   if(tts)Object.entries(CL).forEach(([a,b])=>s.add(new Option(b+(base(P.lang)==='en'?'':' (best in English)'),'claude:'+a)));
   if(!s.length)s.add(new Option('No voices in this browser',''));s.value=cur.id;if(s.selectedIndex<0)s.selectedIndex=0;
-  s.onchange=()=>{P.voices[r]={...P.voices[r],v:s.value};g.disabled=s.value.startsWith('claude:');save()};
-  const t=el('button','','Try');t.onclick=async()=>{if(playing)pause();run++;stopAll();hush();unlockVoice();const x=items.find(z=>z.who===r);await speak(spoken(x.text).slice(0,140),r)};v.append(s,t);w.append(v);
-  const p=el('label','p','Pitch');g.type='range';g.id='pi'+k;g.min=.5;g.max=1.6;g.step=.05;g.value=cur.pitch;g.disabled=cur.id.startsWith('claude:');g.onchange=()=>{P.voices[r]={...P.voices[r],p:+g.value};save()};p.append(g);w.append(p);box.append(w)})}
+  s.onchange=()=>{P.voices[r]={...P.voices[r],v:s.value};g.disabled=/^(claude|el):/.test(s.value);save()};
+  const t=el('button','','Try');t.onclick=async()=>{if(playing)pause();run++;stopAll();hush();unlockVoice();try{ac=ac||new AudioContext();ac.resume()}catch{}const x=items.find(z=>z.who===r);await speak(x.text.length>160&&!elFor(r)?spoken(x.text).slice(0,140):x.text,r)};v.append(s,t);w.append(v);
+  const p=el('label','p','Pitch');g.type='range';g.id='pi'+k;g.min=.5;g.max=1.6;g.step=.05;g.value=cur.pitch;g.disabled=/^(claude|el):/.test(cur.id);g.onchange=()=>{P.voices[r]={...P.voices[r],p:+g.value};save()};p.append(g);w.append(p);box.append(w)})}
 const nf=String;
 function drawCfg(){for(const m of ['listen','gap','tap'])$('m-'+m).checked=C.mode===m;$('o-gap').hidden=C.mode!=='gap';$('o-listen').hidden=C.mode!=='listen';$('o-fault').hidden=C.fault==='off';
  for(const k of ['gap','sil','rate','fault','strict','show'])$('s-'+k).value=C[k];for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).checked=C[k];
