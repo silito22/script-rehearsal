@@ -306,11 +306,11 @@ function elAudio(text,id){const k0=[id,C.rate,text].join('|');return flying[k0]=
    if(q.ok){const b=await q.arrayBuffer();dbPut(m+'|'+k0,b);return b}
    const e=await elErr(q);if(!e.fatal&&(q.status===400||q.status===422||q.status===403)&&elModel<MODELS.length-1){elModel++;continue}throw e}
  })().finally(()=>{delete flying[k0]})}
-async function elSpeak(text,id){let buf;
+async function elSpeak(text,id){let buf,stuck=false;
  const got=await cancelable(f=>{elAudio(text,id).then(async b=>{ac=ac||new AudioContext();buf=await ac.decodeAudioData(b.slice(0));f('ok')}).catch(e=>{if(e.fatal)elStop=e.message;warn(e.status?e.message:'I couldn’t reach ElevenLabs. Using the phone voice for this line.');f('no')});return()=>{}});
  if(got==='stop')return true;if(!buf)return false;
  // El reloj del audio se para si el iPhone lo interrumpe; se reanuda donde iba y no se pierde nada.
- await cancelable(f=>{const n=ac.createBufferSource();n.buffer=buf;n.connect(ac.destination);n.onended=()=>{clearInterval(t);f()};const go=()=>{if(ac.state!=='running')ac.resume().catch(()=>{})};go();n.start();const t=setInterval(go,250);return()=>{clearInterval(t);n.onended=null;try{n.stop()}catch{}}});return true}
+ await cancelable(f=>{const n=ac.createBufferSource();n.buffer=buf;n.connect(ac.destination);n.onended=()=>{clearInterval(t);f()};let at=ac.currentTime,still=0;const go=()=>{if(ac.state!=='running')ac.resume().catch(()=>{});if(ac.currentTime===at){if(++still>10){clearInterval(t);n.onended=null;try{n.stop()}catch{}stuck=true;vnote('AUDIO stuck, state '+ac.state);f()}}else{still=0;at=ac.currentTime}};go();n.start();const t=setInterval(go,250);return()=>{clearInterval(t);n.onended=null;try{n.stop()}catch{}}});if(stuck){try{ac.close()}catch{}ac=null}return !stuck}
 const elFor=who=>{if(!elKey||elStop)return'';const id=voiceFor(who).id;return id.startsWith('el:')?id:''};
 async function ahead(i){let k=0;for(let j=i+1;j<items.length&&k<2;j++){const x=items[j];if(x.t!=='line'||isMe(x)||queue&&!queue.has(j))continue;k++;const v=elFor(x.who);if(v)await elAudio(x.text,v).catch(()=>{})}}
 $('el-go').onclick=async()=>{const k=$('el-key').value.trim();if(!k)return elSay('Paste your key first.');elSay('Connecting');try{await elConnect(k);try{localStorage.setItem('ensayo.el',k)}catch{}$('el-key').value='';elUI();elSay('Connected. Pick a voice for each character above.')}catch(e){elSay(e.status?e.message:'I couldn’t reach ElevenLabs. '+(e.message||''))}};
@@ -416,7 +416,7 @@ async function mine(x,i,id){
   if(C.mode==='tap'||engine==='none'){stage('Your turn, '+x.who,'Press “Next” when you finish.',MIC,'hear');const r=await waitTap(0);if(id!==run||r==='stop')return;
    if(r==='hint'){await whisper(x,i);if(id!==run)return;continue}return}
   stage(tries>1?'Once more, '+x.who:'Your turn, '+x.who,'',MIC,'hear');
-  await audioFor('mic');if(id!==run)return;const r=await listen(x.text);await micFree;await audioFor('voice');if(IOS)await wait(350);if(id!==run||r==='stop')return;
+  await audioFor('mic');if(id!==run)return;const r=await listen(x.text);await micFree;if(id!==run)return;await audioFor('voice');if(IOS)await wait(350);if(id!==run||r==='stop')return;
   if(r.why==='skip')return;
   if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
   if(C.fault==='off')return;
@@ -487,6 +487,9 @@ function drawCfg(){for(const m of ['listen','gap','tap'])$('m-'+m).checked=C.mod
  for(const k of ['gap','sil','rate','fault','strict','show'])$('s-'+k).value=C[k];for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).checked=C[k];
  $('v-gap').textContent=C.gap+' s';$('v-sil').textContent=nf(C.sil)+' s';$('v-rate').textContent=nf(C.rate)+'×'}
 let mtOff=null;const mtEnd=t=>{if(mtOff){mtOff();mtOff=null}$('mt').textContent='Test microphone';if(t!=null)$('mt-o').textContent=t};
+// Al salir de la app se suelta el micrófono y el audio, para que otras apps puedan usarlos.
+const release=()=>{mtEnd('');if(playing)pause();session('auto');if(ac&&ac.state==='running')ac.suspend().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});addEventListener('pagehide',release);
 $('mt').onclick=async()=>{if(mtOff)return mtEnd('');if(playing)pause();if(!SR)return mtEnd('This browser has no speech recognition. Open the page in Safari.');
  // el primer arranque sale directamente del toque
  $('mt').textContent='Stop test';$('mt-o').textContent='Say something in English.';warn('');engine='web';plan=plan%3;session(['play-and-record','auto','play-and-record'][plan]);let heard=false;
