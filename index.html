@@ -56,7 +56,7 @@ input[type=range]{accent-color:var(--mark);flex:1;width:100%;height:32px}
 #sub .x{background:#fff;color:var(--bad);padding:0 4px;border-radius:3px;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #btns{display:flex;gap:8px;align-items:center}#btns button{padding:0;min-width:56px;display:grid;place-items:center}#btns button[hidden]{display:none}#btns svg{width:22px;height:22px;display:block}#play{width:120px}
-#play .i-pause,#play.on .i-play{display:none}#play.on .i-pause{display:inline}#more{display:flex;gap:8px}button.ico{background:none;color:var(--rose)}
+#play .i-pause,#play.on .i-play{display:none}#play.on .i-pause{display:inline}#more{display:flex;gap:8px}#res{position:relative}#res[data-n]:not([data-n=''])::after{content:attr(data-n);position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;border-radius:9px;background:var(--mark);color:var(--ink);font-size:12px;line-height:18px;text-align:center;padding:0 4px}#sum small{display:block;margin:4px 0 8px;font-size:14px;color:var(--soft)}#sum li{margin-bottom:16px}button.ico{background:none;color:var(--rose)}
 #sub .y{background:var(--mark);color:var(--ink);padding:0 4px;border-radius:3px;font-weight:700}
 #btns{display:flex;flex-wrap:wrap;gap:8px}
 #warn{background:#fff;color:var(--bad);padding:10px 12px;border-radius:6px;font-weight:600}
@@ -104,8 +104,8 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <div id="o-listen">
 <div class="f"><span><label for="s-sil">Silence that ends my line</label><output id="v-sil"></output></span><input type="range" id="s-sil" min="1" max="8" step=".5"></div>
 <div class="f"><span><label for="s-fault">If I get it wrong</label></span><select id="s-fault"><option value="now">Stop me right away</option><option value="end">Tell me at the end of the line</option><option value="off">Say nothing, carry on</option></select></div>
-<div id="o-fault"><div class="f"><span><label for="s-strict">How strict</label></span><select id="s-strict"><option value="2">Word for word</option><option value="1">Normal, forgives a small slip</option><option value="0">Loose, the gist is enough</option></select></div>
-<label class="c"><input type="checkbox" id="s-beep"> Error buzzer</label>
+<div class="f"><span><label for="s-strict">How strict</label></span><select id="s-strict"><option value="2">Word for word</option><option value="1">Normal, forgives words that sound alike</option><option value="0">Loose, the gist is enough</option></select></div><button id="fgt" class="line" hidden></button>
+<div id="o-fault"><label class="c"><input type="checkbox" id="s-beep"> Error buzzer</label>
 <label class="c"><input type="checkbox" id="s-tell"> Say the mistake out loud</label>
 <label class="c"><input type="checkbox" id="s-retry"> Repeat the line until I get it (3 tries)</label></div>
 <p class="hint">If you go blank, say “line” and I’ll give it to you. Wear headphones so the microphone doesn’t hear the other voices.</p></div></section>
@@ -121,7 +121,7 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 </aside></main>
 <footer id="stage"><div id="warn" role="alert" hidden></div>
 <div id="now"><div id="dot" aria-hidden="true"></div><div><div id="msg" aria-live="polite"></div><div id="sub"></div></div></div>
-<div id="btns"><button id="play" class="main" title="Start"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="i-play" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.500z"/><path class="i-pause" d="M7 4h3.500v16H7zM13.500 4H17v16h-3.500z"/></svg><span class="sr">Start</span></button><button id="next" class="line" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14a1 1 0 0 0 1.550.830L16 13.500V19h3V5h-3v5.500L6.550 4.170A1 1 0 0 0 5 5z"/></svg><span class="sr">Next</span></button><div id="more"><button id="again" class="ico" title="Again"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.600 10A8 8 0 1 1 4 13.500"/></svg><span class="sr">Again</span></button><button id="hint" class="ico" title="Prompt me"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span class="sr">Prompt me</span></button><button id="top" class="ico" title="From the top"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 5v14a1 1 0 0 1-1.550.830L8 13.500V19H5V5h3v5.500l9.450-6.330A1 1 0 0 1 19 5z"/></svg><span class="sr">From the top</span></button><button id="res" class="ico" title="See mistakes" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M3.500 4.500l3 3M6.500 4.500l-3 3M3.500 10.500l3 3M6.500 10.500l-3 3M3.500 16.500l3 3M6.500 16.500l-3 3"/></svg><span class="sr">See mistakes</span></button></div></div></footer>
+<div id="btns"><button id="play" class="main" title="Start"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="i-play" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.500z"/><path class="i-pause" d="M7 4h3.500v16H7zM13.500 4H17v16h-3.500z"/></svg><span class="sr">Start</span></button><button id="next" class="line" title="Next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14a1 1 0 0 0 1.550.830L16 13.500V19h3V5h-3v5.500L6.550 4.170A1 1 0 0 0 5 5z"/></svg><span class="sr">Next</span></button><div id="more"><button id="again" class="ico" title="Again"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.600 10A8 8 0 1 1 4 13.500"/></svg><span class="sr">Again</span></button><button id="hint" class="ico" title="Prompt me"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span class="sr">Prompt me</span></button><button id="top" class="ico" title="From the top"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M19 5v14a1 1 0 0 1-1.550.830L8 13.500V19H5V5h3v5.500l9.450-6.330A1 1 0 0 1 19 5z"/></svg><span class="sr">From the top</span></button><button id="res" class="ico" title="See mistakes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10M3.500 4.500l3 3M6.500 4.500l-3 3M3.500 10.500l3 3M6.500 10.500l-3 3M3.500 16.500l3 3M6.500 16.500l-3 3"/></svg><span class="sr">See mistakes</span></button></div></div></footer>
 
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Add script</h2>
 <div class="row"><label>Title<input type="text" id="e-title"></label><label>Accent<select id="e-lang"><option value="en-US">American</option><option value="en-GB">British</option><option value="en-IE">Irish</option><option value="en-AU">Australian</option><option value="en-CA">Canadian</option><option value="en-IN">Indian</option><option value="en-ZA">South African</option><option value="es-ES">Spanish-language script</option></select></label></div>
@@ -134,7 +134,7 @@ aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env
 <div class="row"><label>What’s in the audio<select id="r-what"></select></label><label>Audio files, or a matched voice file<input type="file" id="r-file" multiple accept="audio/*,.m4a,.mp3,.wav,.aac,.json,application/json"></label></div>
 <p id="r-st" role="status"></p><div id="r-list"></div>
 <div class="foot" id="r-foot"><button id="r-save" class="main">Save recordings</button><button id="r-x">Close</button><button id="r-del">Delete recordings</button></div></dialog>
-<dialog id="sum-d" aria-labelledby="st"><h2 id="st"></h2><ol id="sum"></ol><div class="foot"><button id="r-fail" class="main">Run only the missed lines</button><button id="r-close">Close</button></div></dialog>
+<dialog id="sum-d" aria-labelledby="st"><h2 id="st"></h2><p id="sum-n"></p><ol id="sum"></ol><div class="foot"><button id="r-fail" class="main">Run only the missed lines</button><button id="r-close">Close</button></div></dialog>
 
 <script id="core">
 // Funciones puras: leer el guion y comparar lo dicho con lo escrito.
@@ -206,24 +206,46 @@ const EU='zero one two three four five six seven eight nine ten eleven twelve th
 const enum2=n=>n<20?EU[n]:ET[n/10|0]+(n%10?' '+EU[n%10]:'');
 const numEn=n=>n<100?enum2(n):n<1000?EU[n/100|0]+' hundred'+(n%100?' '+enum2(n%100):''):n>1099&&n<2000||n>2009&&n<2100?enum2(n/100|0)+' '+(n%100?(n%100<10?'oh ':'')+enum2(n%100):'hundred'):numEn(n/1000|0)+' thousand'+(n%1000?' '+numEn(n%1000):'');
 // El reconocedor escribe «I'm» o «I am» sin criterio fijo: se comparan desplegadas.
-const IRR={"won't":'will not',"can't":'can not',cannot:'can not',"shan't":'shall not',"ain't":'aint',gonna:'going to',wanna:'want to',gotta:'got to',gimme:'give me',lemme:'let me',dunno:'do not know',cause:'because',cuz:'because',ok:'okay',mr:'mister',mrs:'missus',dr:'doctor',"let's":'let us',"o'clock":'oclock',til:'until',till:'until',yeah:'yeah',ya:'you',"'em":'them',"y'all":'you all'};
+const IRR={"won't":'will not',"can't":'can not',cannot:'can not',"shan't":'shall not',"ain't":'aint',gonna:'going to',wanna:'want to',gotta:'got to',gimme:'give me',kinda:'kind of',sorta:'sort of',outta:'out of',coulda:'could have',shoulda:'should have',woulda:'would have',lemme:'let me',dunno:'do not know',cause:'because',cuz:'because',ok:'okay',mr:'mister',mrs:'missus',dr:'doctor',"let's":'let us',"o'clock":'oclock',til:'until',till:'until',yeah:'yeah',ya:'you',"'em":'them',"y'all":'you all'};
 const IS=new Set('it that what he she there here where who how when everything everybody everyone nobody nothing something somebody someone'.split(' '));
 function enWord(w){const f=fold(w).replace(/’/g,"'");let t=IRR[f]||IRR[f.replace(/^'|'$/g,'')];if(t)return t;let m;
  if(m=f.match(/^(\w+)n't$/))return m[1]+' not';if(m=f.match(/^(\w+)'(m|re|ll|ve)$/))return m[1]+' '+{m:'am',re:'are',ll:'will',ve:'have'}[m[2]];
  if((m=f.match(/^(\w+)'s$/))&&IS.has(m[1]))return m[1]+' is';if(/^\w+in'$/.test(f))return f.slice(0,-1)+'g';return f.replace(/'/g,'')}
 const HOM={};'their there|your youre yore|to too two|hear here|know no|knew new|right write|for four|by bye buy|whole hole|see sea|would wood|won one|its itis|theirs theres thereis|whose whois|theyare there|youare your|weare were|wear where ware|which witch|weather whether|through threw|son sun|meet meat|week weak|wait weight|peace piece|plain plane|made maid|mail male|tale tail|dear deer|eight ate|not knot|our hour|past passed|break brake|heard herd|red read|steal steel|gray grey|allright alright|everyday everyday|sole soul|scene seen|waste waist|knight night|pray prey|role roll|bare bear|dying dieing|favor favour|color colour|honor honour'.split('|').forEach(g=>{const a=g.split(' '),k=a.map(w=>HOM[w]).find(Boolean)||a[0];a.forEach(w=>HOM[w]=k)});
-function toks(s,lang){const r=[];if(!/^es/.test(lang||'en')){s=s.replace(/:00\b/g,'').replace(/\$(\d+)/g,'$1 dollars').replace(/%/g,' percent').replace(/(\d),(\d{3})/g,'$1$2');
+function toks(s,lang){const r=[];s=s.replace(/\b[a-z]\*{2,}[a-z]*/gi,m=>m.replace(/\*/g,'ж'));if(!/^es/.test(lang||'en')){s=s.replace(/:00\b/g,'').replace(/\$(\d+)/g,'$1 dollars').replace(/%/g,' percent').replace(/(\d),(\d{3})/g,'$1$2');
   for(const w of spoken(s).split(/[^\p{L}\p{M}\d'’]+/u)){if(!/[\p{L}\d]/u.test(w))continue;const k=/^\d{1,4}$/.test(w)?numEn(+w):enWord(w),ks=k.split(' ').filter(Boolean),c=w.replace(/^['’]+|['’]+$/g,'');ks.forEach((x,i)=>r.push({w:ks.length>1?x:c,k:x}))}return r}
  for(const w of spoken(s).split(/[^\p{L}\p{M}\d'’]+/u)){const f=fold(w).replace(/['’]/g,'');if(!f)continue;
   if(/^\d{1,4}$/.test(f)&&/^es/.test(lang||'en'))num(+f).split(' ').forEach(k=>r.push({w:k,k}));else r.push({w,k:f})}return r}
 const phon=(k,lang)=>/^es/.test(lang||'en')?k.replace(/ch/g,'#').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/qu/g,'k').replace(/c(?=[ei])|z/g,'s').replace(/c/g,'k').replace(/g(?=[ei])/g,'j').replace(/x/g,'s'):HOM[k]||k;
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
+// Cómo suena, a grandes rasgos: d=t, b=p, g=k, v=f, z=s. Sirve para no contar como fallo lo que el micrófono confunde.
+function sound(w){w=w.toLowerCase().replace(/[^a-z]/g,'');if(!w)return'';
+ w=w.replace(/^kn/,'n').replace(/^wr/,'r').replace(/^ps/,'s').replace(/^who/,'ho').replace(/^wh/,'w').replace(/mb$/,'m').replace(/ght/g,'t').replace(/gh/g,'').replace(/ph/g,'f').replace(/tch|ch|sh/g,'C').replace(/dge?(?=$|[^aeiou])/g,m=>m==='d'?'d':'C').replace(/[ts]ion/g,'Con').replace(/th/g,'t').replace(/ck/g,'k').replace(/qu/g,'kw').replace(/x/g,'ks').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/j/g,'C');
+ w=w.replace(/a([^aeiouy])e$/,'e$1').replace(/([^aeiouy])e$/,(m,c,i)=>/[aeiouy]/.test(w.slice(0,i))?c:m).replace(/ed$/,(m,i)=>/[aeiouy]/.test(w.slice(0,i))?'d':m);
+ w=w.replace(/ea|ee|ie|ei|ey|y(?![aeiou])/g,'i').replace(/ai|ay/g,'e').replace(/oo|ou|ow|oa|au|aw|u/g,'o');
+ return w.replace(/[dbgvz]/g,c=>({d:'t',b:'p',g:'k',v:'f',z:'s'})[c]).replace(/(.)\1+/g,'$1')}
+const VOW='ieao';
+function apart(a,b){const v=c=>VOW.includes(c),one=c=>v(c)?.5:1;let p=[0];for(const c of b)p.push(p[p.length-1]+one(c));
+ for(const x of a){const q=[p[0]+one(x)];for(let j=1;j<=b.length;j++){const y=b[j-1],c=x===y?0:v(x)&&v(y)?(Math.abs(VOW.indexOf(x)-VOW.indexOf(y))===1?.5:1):1;q[j]=Math.min(p[j]+one(x),q[j-1]+one(y),p[j-1]+c)}p=q}return p[b.length]}
+const AL=new Map(),alike=(a,b,lim=.2)=>{const k=a+'|'+b+'|'+lim;let v=AL.get(k);if(v===undefined){if(AL.size>2e4)AL.clear();AL.set(k,v=alike1(a,b,lim))}return v};
+// Palabras cortas y corrientes: entre ellas solo vale sonar igual
+const SMALL=new Set('a an the to do in on one of off or our is are was were be been has have had he she him her his they them then than there this that these those it its if as at and but put about bad by my me we us you your who how why when what where time will well with some so say said set sit see saw go going doing get got let love live life leave thing think want went come came here from for three very every ever really really'.split(' '));
+const CLASH=new Set('how who|who how|that dad|dad that|said set|set said'.split('|'));
+const alike1=(a,b,lim)=>{const x=sound(a),y=sound(b);if(!x||!y||CLASH.has(a+' '+b))return false;if(x===y)return true;if(SMALL.has(a)&&SMALL.has(b)||x[0]!==y[0])return false;
+ const n=Math.max(x.length,y.length),[c,d]=x.length<y.length?[x,y]:[y,x];if(c.length>2&&(d===c+'t'||d===c+'s'))return true;return n>2&&apart(x,y)<n*lim};
 const FILL=new Set('eh em ehm mm mmm hm hmm um uh er erm ah'.split(' '));
 const NEG=new Set('not no never can'.split(' '));
+const plain=t=>toks(t).map(x=>x.k).join(' ');
+// Grupos de palabras que suenan igual («kind of» y «kinda»), confusiones ya corregidas por la persona e interjecciones que el micrófono se come
+function forgive(ops,lv,en,heard){for(let i=0;i<ops.length;i++){if(ops[i].op==='ok')continue;let j=i;while(ops[j+1]&&ops[j+1].op!=='ok')j++;
+  const g=ops.slice(i,j+1),e=g.map(x=>x.e).filter(Boolean).join(' '),t=g.map(x=>x.s).filter(Boolean).join(' '),a=plain(e),b=plain(t),neg=(a+' '+b).split(' ').some(w=>NEG.has(w));
+  if(e&&t&&((heard[a]||[]).includes(b)||en&&lv<2&&(neg?sound(a)===sound(b):alike(a,b,a.includes(' ')||b.includes(' ')?.26:.2))))ops.splice(i,g.length,{op:'ok',e,s:t});
+  else if(!t&&lv<2&&a.split(' ').every(w=>w==='oh'||FILL.has(w)))ops.splice(i,g.length,...g.map(x=>({...x,op:'ok'})));else i=j}}
 // Alinea lo escrito con lo dicho. prefix: la línea todavía no ha terminado.
 function align(exp,said,o={}){
  const lv=o.strict??1,names=o.names||new Set(),lang=o.lang,E=exp.length,S=said.length;
- const same=(a,b)=>{if(a===b||phon(a,lang)===phon(b,lang))return true;const d=lev(a,b),n=Math.max(a.length,b.length);if(names.has(a))return d<=n/2;if(NEG.has(a)||NEG.has(b))return false;return lv===2?false:lv===1?n>=8&&d<=1:d<=n/3};
+ const en=!o.fast&&!/^es/.test(lang||'en'),heard=o.heard||{};
+ const same=(a,b)=>{if(a===b||phon(a,lang)===phon(b,lang))return true;if(b.includes('ж'))return new RegExp('^'+b.replace(/ж/g,'.')+'$').test(a);if(en&&lv<2&&(NEG.has(a)||NEG.has(b)?sound(a)===sound(b):alike(a,b)))return true;if(en&&names.has(a)&&alike(a,b,.4))return true;const d=lev(a,b),n=Math.max(a.length,b.length);if(names.has(a))return d<=n/2;if(NEG.has(a)||NEG.has(b))return false;return lv===2?false:lv===1?n>=8&&d<=1:d<=n/3};
  const D=Array.from({length:E+1},()=>Array(S+1).fill(1e9)),B=Array.from({length:E+1},()=>Array(S+1));D[0][0]=0;
  for(let i=0;i<=E;i++)for(let j=0;j<=S;j++){const go=(c,op)=>{if(c<D[i][j]){D[i][j]=c;B[i][j]=op}};
   if(i&&j){const q=same(exp[i-1].k,said[j-1].k);go(D[i-1][j-1]+(q?0:1.1),q?'ok':'sub')}
@@ -238,7 +260,7 @@ function align(exp,said,o={}){
   else if(op==='sub'){i--;j--;ops.push({op,e:exp[i].w,s:said[j].w})}
   else if(op==='del'){i--;ops.push({op,e:exp[i].w,s:''})}
   else{j--;if(!FILL.has(said[j].k)&&lv>0)ops.push({op,e:'',s:said[j].w})}}
- ops.reverse();const errs=ops.filter(x=>x.op!=='ok').length;
+ ops.reverse();if(!o.fast)forgive(ops,lv,en,heard);const errs=ops.filter(x=>x.op!=='ok').length;
  const allow=lv===2?0:Math.floor(E*(lv===1?.05:.35)),last=ops[ops.length-1];
  return{ops,errs,allow,bad:errs>allow,reach,done:reach===E&&!!last&&last.op==='ok'}
 }
@@ -246,7 +268,7 @@ function align(exp,said,o={}){
 function early(exp,said,o){if(said.length<3)return null;const r=align(exp,said,{...o,prefix:true});if(!r.bad)return null;const f=r.ops.findIndex(x=>x.op!=='ok');return r.ops.slice(f+1).filter(x=>x.s).length>=2?r:null}
 function faults(ops){const g=[];let c=null;for(const x of ops){if(x.op==='ok'){c=null;continue}if(!c)g.push(c={e:[],s:[]});if(x.e)c.e.push(x.e);if(x.s)c.s.push(x.s)}
  return g.map(c=>({e:c.e.join(' '),s:c.s.join(' ')}))}
-const tell=f=>f.e&&f.s?`You said “${f.s}”. It’s “${f.e}”.`:f.e?`You skipped “${f.e}”.`:`You added “${f.s}”.`;
+const tell=f=>f.s.includes('ж')?tell({e:f.e,s:f.s.replace(/ж/g,'*')}):f.e&&f.s?`You said “${f.s}”. It’s “${f.e}”.`:f.e?`You skipped “${f.e}”.`:`You added “${f.s}”.`;
 // Trozos con voz de una grabación: [inicio, fin] en segundos
 function pieces(x,rate,hole=.45){const h=rate*.02|0,n=x.length/h|0,db=new Float32Array(n);for(let i=0;i<n;i++){let e=0;for(let j=i*h;j<(i+1)*h;j++)e+=x[j]*x[j];db[i]=10*Math.log10(e/h+1e-9)}
  const o=[...db].sort((a,b)=>a-b),lo=o[n*.1|0],hi=o[n*.95|0]??0;if(!(hi-lo>8))return n?[[0,x.length/rate]]:[];const th=lo+(hi-lo)*.35,out=[];let s=-1,g=0;
@@ -259,18 +281,18 @@ function spread(L,S,cost,skipL,skipS,maxRun=14){const N=L,M=S,D=Array.from({leng
  const asg=Array(M).fill(-1);let i=N,j=M;while(i||j){const k=B[i][j];if(k===-1){j--}else{i--;for(let q=0;q<k;q++)asg[--j]=i}}return{asg,cost:D[N][M]}}
 // Con transcripción: por las palabras dichas
 function byText(lines,segs,lang){const E=lines.map(l=>toks(l,lang)),W=segs.map(s=>toks(s.text||'',lang));
- return spread(lines.length,segs.length,(i,a,b)=>{let w=[];for(let q=a;q<=b;q++)w=w.concat(W[q]);if(w.length>E[i].length*2+6)return null;if(!w.length)return 3;const al=align(E[i],w,{strict:0,lang}),ok=al.ops.filter(o=>o.op==='ok').length;return al.errs*.8-ok},()=>0,j=>W[j].length*.35).asg}
+ return spread(lines.length,segs.length,(i,a,b)=>{let w=[];for(let q=a;q<=b;q++)w=w.concat(W[q]);if(w.length>E[i].length*2+6)return null;if(!w.length)return 3;const al=align(E[i],w,{strict:0,lang,fast:1}),ok=al.ops.filter(o=>o.op==='ok').length;return al.errs*.8-ok},()=>0,j=>W[j].length*.35).asg}
 // Sin transcripción: por lo que debería durar cada línea y por los huecos
 function byTime(lines,segs,between){const E=lines.map(secs);let best=null;
  for(const k of [.75,.9,1.05,1.25,1.5]){const r=spread(lines.length,segs.length,(i,a,b)=>{let hole=0,big=0;for(let q=a+1;q<=b;q++){const g=segs[q].a-segs[q-1].b;hole+=Math.min(g,.7);big+=Math.max(0,g-.9)}
    const d=segs.slice(a,b+1).reduce((t,q)=>t+q.b-q.a,0)+hole*.5,e=E[i]*k;if(d>e*3+3)return null;const x=Math.log((d+.4)/(e+.4))/.38;let c=x*x+big*.9;
    if(a){const g=segs[a].a-segs[a-1].b;c+=Math.max(0,1.3-g)*1.6;const T=between&&between[i];if(T)c+=Math.min(1.5,Math.abs(Math.log((g+.8)/(T+.8))))*.5}return c},()=>4,j=>1.2+(segs[j].b-segs[j].a)*1.5);if(!best||r.cost<best.cost)best=r}
  return best.asg}
-return{pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell,num}})();
+return{alike,plain,pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell,num}})();
 </script>
 <script>
 {
-const $=i=>document.getElementById(i),{pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell}=Core;
+const $=i=>document.getElementById(i),{alike,plain,pieces,byText,byTime,secs,parse,guess,refine,cast,spoken,toks,align,early,faults,tell}=Core;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const DEMO=`SCENE 1. THE KITCHEN, NIGHT
 
@@ -418,28 +440,33 @@ function micFail(code){const wasWeb=engine==='web';
  if(wasWeb&&dict){engine='dict';warn('I’ll use Claude dictation to hear you. Press play to turn it on.')}
  else{if(mtOff){mtOff=null;$('mt').textContent='Test microphone';$('mt-o').textContent='Blocked: '+code}if(code!=='dismissed')engine='none';warn(code==='service-not-allowed'&&IOS?'Safari can’t recognise speech yet. On your iPhone open Settings > General > Keyboard, turn on Enable Dictation, and open this page in Safari itself, not from the home screen. Until then, move on with the arrow button.':IOS?'I can’t use the microphone ('+(code||'blocked')+'). Open this page in Safari, tap the button to the left of the address, then Website Settings > Microphone > Allow. Until then, move on with the arrow button.':'I can’t use the microphone here ('+(code||'blocked')+'). Allow the microphone, or open the page in Chrome or Edge on a computer. Until then, move on with the arrow button or the space bar.')}
  pause()}
-function joinRes(rs){let t='';for(const r of rs){const x=r[0].transcript.trim();if(!x)continue;if(t&&x.toLowerCase().startsWith(t.toLowerCase()))t=x;else t=(t+' '+x).trim()}return t}
+function joinRes(rs,pick){let t='';for(const r of rs){const x=(pick&&r.length>1?pick(t,[...r].map(a=>a.transcript)):r[0].transcript).trim();if(!x)continue;if(t&&x.toLowerCase().startsWith(t.toLowerCase()))t=x;else t=(t+' '+x).trim()}return t}
 // onText(texto) con todo lo dicho hasta ahora; devuelve la función para dejar de escuchar
-function hear(onText){
+function hear(onText,pick){
  if(engine==='dict'){let fin='';feed=(k,t)=>{if(k==='f'){if(!fin&&echo(t))return;fin+=t;onText(fin)}else if(t)onText(fin+' '+t)};return()=>{feed=null}}
  let on=true,pre='',now='',rec,fails=0,free,any=false,tries=0,dog;
  const watch=()=>{clearTimeout(dog);if(!IOS)return;dog=setTimeout(async()=>{if(!on||any)return;tries++;plan++;vnote('MIC nothing heard, trying audio plan '+plan%3);if(tries===3)warn('I can’t hear you. Open Settings > Test microphone to see why. Until then, move on with the arrow button.');try{rec.abort()}catch{}await audioFor('mic')},8000)};
- const go=()=>{rec=new SR();const me=rec;rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;
+ const go=()=>{rec=new SR();const me=rec;rec.lang=P.lang;rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;
   for(const n of ['start','audiostart','soundstart','speechstart'])rec['on'+n]=()=>vnote('MIC '+n+' plan '+plan%3);
-  rec.onresult=e=>{if(!on||me!==rec)return;fails=0;now=joinRes([...e.results]);if(now&&!any){any=true;clearTimeout(dog);vnote('MIC heard you, plan '+plan%3);if(tries>=3)warn('');try{localStorage.setItem('ensayo.mic',plan%3)}catch{}}onText((pre+' '+now).trim())};
+  rec.onresult=e=>{if(!on||me!==rec)return;fails=0;now=joinRes([...e.results],pick&&((t,l)=>pick(pre+' '+t,l)));if(now&&!any){any=true;clearTimeout(dog);vnote('MIC heard you, plan '+plan%3);if(tries>=3)warn('');try{localStorage.setItem('ensayo.mic',plan%3)}catch{}}onText((pre+' '+now).trim())};
   rec.onerror=e=>{vnote('MIC error '+e.error);if(!on)return;if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){on=false;clearTimeout(dog);micFail(e.error)}else if(e.error==='network'&&++fails>2){on=false;clearTimeout(dog);micFail('no connection to speech recognition')}};
   rec.onend=()=>{if(me!==rec)return;free&&free();if(on){pre=(pre+' '+now).trim();now='';setTimeout(()=>{if(on){go();if(!any)watch()}},IOS?300:120)}};
   try{rec.start()}catch(e){vnote('MIC start failed '+e.name);setTimeout(()=>{if(on)go()},400)}};
  go();watch();return()=>{on=false;clearTimeout(dog);micFree=new Promise(ok=>{free=ok;setTimeout(ok,1500)});try{rec.abort()}catch{free()}}}
 const echo=t=>{const a=toks(t,P.lang),b=toks(lastSpoken,P.lang);return a.length>2&&align(b,a,{lang:P.lang,prefix:true}).errs<a.length*.3};
+// Nombres propios: el micrófono casi nunca los escribe bien
+const proper=t=>[...spoken(t).matchAll(/[\p{Ll}\d,’'“"] +(\p{Lu}\p{Ll}{2,})/gu)].map(m=>m[1]).filter(w=>!/day$|^(January|February|March|April|May|June|July|August|September|October|November|December)$/.test(w));
 function listen(text){
- const names=new Set(roles.flatMap(r=>toks(r,P.lang).map(x=>x.k))),o={strict:+C.strict,lang:P.lang,names},exp=toks(text,P.lang);
- return cancelable(f=>{let sil,cut,said='';const end=why=>{off();f({why,said,exp,o})};
+ const names=new Set([...roles,...proper(text)].flatMap(r=>toks(r,P.lang).map(x=>x.k))),o={strict:+C.strict,lang:P.lang,names,heard:S.heard||{}},exp=toks(text,P.lang);
+ return cancelable(f=>{let sil,cut,since=0,said='';const end=why=>{off();f({why,said,exp,o})};
   const quit=hear(t=>{if(t===said)return;said=t;$('sub').textContent=t;const w=toks(t,P.lang);clearTimeout(sil);clearTimeout(cut);
    if(w.length===1&&['linea','letra','line'].includes(w[0].k)&&exp[0]?.k!==w[0].k){sil=setTimeout(()=>end('hint'),500);return}
    if(!w.length)return;
-   if(C.mode==='listen'&&C.fault==='now'&&early(exp,w.slice(0,-1),o))cut=setTimeout(()=>end('early'),450);
-   const r=align(exp,w,{...o,prefix:true});sil=setTimeout(()=>end('end'),r.done?700:C.sil*1000)});
+   // El micrófono rectifica sobre la marcha: solo se interrumpe si el fallo sigue ahí
+   if(C.mode==='listen'&&C.fault==='now'&&early(exp,w.slice(0,-1),o)){since=since||Date.now();cut=setTimeout(()=>end('early'),Math.max(150,1000-(Date.now()-since)))}else since=0;
+   const r=align(exp,w,{...o,prefix:true});sil=setTimeout(()=>end('end'),r.done?700:C.sil*1000)},
+   // De las versiones que propone el micrófono, la que más se parece a la línea
+   (t,l)=>{let b=l[0],m=1e9;for(const x of l){const n=align(exp,toks(t+' '+x,P.lang),{...o,prefix:true}).errs;if(n<m){m=n;b=x}}return b});
   const off=()=>{clearTimeout(sil);clearTimeout(cut);quit();act=null};
   act={next:()=>end('skip'),hint:()=>end('hint')};return off})}
 
@@ -448,7 +475,8 @@ const waitTap=(ms)=>cancelable(f=>{const t0=Date.now();let t;const off=()=>{clea
  if(ms){const tick=()=>{const l=ms-(Date.now()-t0);if(l<=0){off();f('time')}else $('dot').textContent=Math.ceil(l/1000)};t=setInterval(tick,100);$('dot').textContent=Math.ceil(ms/1000)}
  act={next:()=>{off();f('skip')},hint:()=>{off();f('hint')}};return off});
 function diff(ops){const s=$('sub');s.textContent='';let any=false;for(const x of ops){if(any)s.append(' ');any=true;if(x.op==='ok')s.append(x.e);else{if(x.s)s.append(el('s','x',x.s));if(x.s&&x.e)s.append(' ');if(x.e)s.append(el('span','y',x.e))}}}
-function mark(i,m){marks[i]=m;const b=$('l'+i);if(b){b.querySelector('.st')?.remove();b.prepend(el('span','st '+(m.bad?'bad':'ok'),m.bad?'Missed':m.help?'Prompted':'Good'))}$('res').hidden=!Object.values(marks).some(x=>x.bad)}
+function mark(i,m){marks[i]=m;const b=$('l'+i);if(b){b.querySelector('.st')?.remove();b.prepend(el('span','st '+(m.bad?'bad':'ok'),m.bad?'Missed':m.help?'Prompted':'Good'))}resN()}
+function resN(){const n=Object.values(marks).filter(x=>x.bad).length,b=$('res');b.dataset.n=n||'';b.title=b.querySelector('.sr').textContent=n?'See mistakes ('+n+')':'See mistakes'}
 async function mine(x,i,id){
  let told=false;const check=async()=>{stage('Check: this was your line',spoken(x.text));reveal(i);await say(x,i)};
  for(let tries=1;;){
@@ -463,10 +491,8 @@ async function mine(x,i,id){
   await audioFor('mic');if(id!==run)return;const r=await listen(x.text);await micFree;if(id!==run)return;await audioFor('voice');if(IOS)await wait(350);if(id!==run||r==='stop')return;
   if(r.why==='skip'){if(C.mode==='after')await check();return}
   if(r.why==='hint'){mark(i,{help:1});await whisper(x,i);if(id!==run)return;continue}
-  if(C.mode==='before')return;
   // Después: sin pitido; se oye la línea buena y queda anotado si no coincidía
-  if(C.mode==='after'){const a=align(r.exp,toks(r.said,P.lang),r.o);if(a.bad)mark(i,{bad:1,fs:faults(a.ops),said:r.said});else if(!marks[i])mark(i,{});await check();return}
-  if(C.fault==='off')return;
+  if(C.mode!=='listen'||C.fault==='off'){const a=align(r.exp,toks(r.said,P.lang),r.o);if(a.bad)mark(i,{bad:1,fs:faults(a.ops),said:r.said});else if(!marks[i])mark(i,{});if(C.mode==='after')await check();return}
   const said=toks(r.said,P.lang),e=r.why==='early'?early(r.exp,said,r.o):null,a=e||align(r.exp,said,r.o);
   if(!a.bad){if(!marks[i])mark(i,{});return}
   const fs=faults(a.ops);mark(i,{bad:1,fs,said:r.said});reveal(i);
@@ -502,15 +528,19 @@ function ready(){const x=items[pos];stage(playing?'':x&&x.t==='line'?(isMe(x)?'N
 function focus(i){document.querySelector('.cur')?.classList.remove('cur');const b=$('l'+i);if(!b)return;b.classList.add('cur');const s=$('sheet');s.scrollTo({top:b.offsetTop-s.clientHeight*.28,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function go(i){queue=null;pos=Math.max(0,Math.min(items.length-1,i));focus(pos);if(playing)play(pos);else ready()}
 function step(d){let i=pos+d;while(items[i]&&items[i].t!=='line')i+=d;if(items[i])go(i)}
-function summary(){const b=Object.entries(marks).filter(([,m])=>m.bad);$('st').textContent=b.length+(b.length===1?' line to work on':' lines to work on');$('sum').textContent='';
- b.forEach(([i,m])=>{const li=el('li');li.append(el('strong','',spoken(items[i].text)));m.fs.forEach(f=>li.append(el('div','',tell(f))));$('sum').append(li)});if(!$('sum-d').open)$('sum-d').showModal()}
-$('r-fail').onclick=()=>{const q=new Set();Object.entries(marks).forEach(([i,m])=>{if(!m.bad)return;q.add(+i);for(let j=i-1;j>=0;j--)if(items[j].t==='line'){q.add(j);break}});marks={};$('sum-d').close();drawSheet();queue=q;play(Math.min(...q))};
+function summary(){const b=Object.entries(marks).filter(([,m])=>m.bad);$('st').textContent=b.length?b.length+(b.length===1?' line to work on':' lines to work on'):'No mistakes yet';$('sum').textContent='';
+ $('sum-n').textContent=b.length?'If you said it right and the microphone misheard you, tell me. I’ll accept that word from now on.':!usesMic()?'This mode doesn’t use the microphone, so I can’t spot mistakes. Choose “Listen and carry on”, “Prompt before” or “Prompt after” in Settings.':engine==='none'?'I can’t use the microphone, so I can’t spot mistakes.':'Lines you get wrong while rehearsing appear here.';$('r-fail').hidden=!b.length;
+ b.forEach(([i,m])=>{const li=el('li');li.append(el('strong','',spoken(items[i].text)));m.fs.forEach(f=>li.append(el('div','',tell(f))));if(m.said)li.append(el('small','','I heard: '+m.said));
+  const k=el('button','','I said it right');k.onclick=()=>{S.heard=S.heard||{};for(const f of m.fs){const a=Core.plain(f.e),x=Core.plain(f.s);if(a&&x&&!(S.heard[a]=S.heard[a]||[]).includes(x))S.heard[a].push(x)}mark(+i,{});save();drawHeard();summary()};li.append(k);$('sum').append(li)});if(!$('sum-d').open)$('sum-d').showModal()}
+function drawHeard(){const n=Object.values(S.heard||{}).reduce((a,l)=>a+l.length,0);$('fgt').hidden=!n;$('fgt').textContent='Forget corrected words ('+n+')'}
+$('fgt').onclick=()=>{S.heard={};save();drawHeard()};drawHeard();
+$('r-fail').onclick=()=>{const q=new Set();Object.entries(marks).forEach(([i,m])=>{if(!m.bad)return;q.add(+i);for(let j=i-1;j>=0;j--)if(items[j].t==='line'){q.add(j);break}});marks={};resN();$('sum-d').close();drawSheet();queue=q;play(Math.min(...q))};
 $('r-close').onclick=()=>$('sum-d').close();$('res').onclick=()=>{if(playing)pause();summary()};
 $('play').onclick=()=>mtOff&&mtEnd('')||playing?pause():play();
 $('next').onclick=()=>act?act.next():step(1);
 $('again').onclick=()=>{const q=queue;if(playing){play(pos);queue=q}else play(pos)};
 $('hint').onclick=()=>{if(act)return act.hint();const x=items[pos];if(!playing&&x?.t==='line'){run++;stopAll();unlockVoice();whisper(x,pos)}};
-$('top').onclick=()=>{marks={};$('res').hidden=true;drawSheet();go(0)};
+$('top').onclick=()=>{marks={};resN();drawSheet();go(0)};
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)&&!e.target.classList.contains('l'))return;
  if(e.code==='Space'){e.preventDefault();act?act.next():playing?pause():play()}else if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
 
@@ -551,7 +581,7 @@ for(const m of MODES)$('m-'+m).onchange=()=>{const p=playing;if(p)pause();setC('
 for(const k of ['gap','sil','rate'])$('s-'+k).oninput=e=>setC(k,+e.target.value);
 for(const k of ['fault','strict','show'])$('s-'+k).onchange=e=>{setC(k,e.target.value);if(k==='show')drawSheet()};
 for(const k of ['long','beep','tell','retry','dirs'])$('s-'+k).onchange=e=>setC(k,e.target.checked);
-function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=refine(parse(P.text),P.skip);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};$('res').hidden=true;save();
+function open(id){if(playing)pause();P=S.plays.find(p=>p.id===id)||S.plays[0];S.cur=P.id;items=refine(parse(P.text),P.skip);const n=cast(items);roles=Object.keys(n).sort((a,b)=>n[b]-n[a]);P.me=P.me.filter(m=>n[m]);if(!P.me.length&&roles[0])P.me=[roles[0]];pos=0;queue=null;marks={};resN();save();
  $('lib').textContent='';S.plays.forEach(p=>$('lib').add(new Option(p.title,p.id)));$('lib').value=P.id;drawCast();drawSheet();$('sheet').scrollTop=0;playIs('Start');ready()}
 $('lib').onchange=e=>open(e.target.value);
 
