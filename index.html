@@ -3,7 +3,7 @@
 <title>Script rehearsal</title>
 <meta name="claude:search" content="A tool for actors to rehearse a script. Paste it or upload a PDF, pick your character, and the page reads the other roles aloud, each in its own voice, listens to your lines and buzzes when you get one wrong. Curtain red, a white script page and lines marked in yellow highlighter. Also: scene partner, line reader, run lines, learn lines, off book.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#8c1024"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#8c1024"><meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{color-scheme:light;--red:#8c1024;--deep:#5e0817;--rose:#ffdcdc;--ink:#21080e;--soft:#75525a;--mark:#f0ff4d;--bad:#c4001d;--ok:#0d6b45}
@@ -17,9 +17,9 @@ button.main{background:var(--mark);color:var(--ink)}button.line{background:none;
 button.line:hover{background:var(--deep)}
 :focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
 select,input[type=text],textarea{min-height:44px;border:1.5px solid #bb979d;border-radius:6px;background:#fff;padding:8px 10px;width:100%}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(16px,3vw);color:#fff}
-h1{font-size:28px;line-height:1.05;font-stretch:75%;font-weight:800;margin:0 auto 0 0}
-header select{color:var(--ink);width:auto;max-width:240px;flex:0 1 240px}
+header{display:flex;gap:0;align-items:center;padding:6px max(16px,3vw);color:#fff}
+h1{margin:0 8px 0 0;flex:none;position:relative}#logo{display:block;width:57px;height:38px}header button{flex:none;width:44px;min-width:42px;padding:0;display:grid;place-items:center}header svg{width:23px;height:23px}button.ico:hover{background:var(--deep)}
+header select{-webkit-appearance:none;appearance:none;width:auto;max-width:340px;flex:0 1 auto;margin-right:auto;padding:8px 26px 8px 10px;border:0;color:#fff;font-weight:650;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;background:var(--deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23ffdcdc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.500l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center/11px}header select option{color:var(--ink);background:#fff}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 max(16px,3vw) 16px}
 #sheet{background:#fff;overflow-y:auto;padding:28px clamp(14px,4vw,56px) 0;font:17px/1.5 "Courier Prime",Courier,monospace;border-radius:3px;position:relative}
 #sheet::after{content:'';display:block;height:40vh}
@@ -80,16 +80,16 @@ label.c small{display:block;font-size:14px;opacity:.85}
 #set,#set-x{display:none}
 @media(max-width:860px){html,body{height:100%;overflow:hidden}body{height:100dvh}
 main{display:flex;flex-direction:column;padding-bottom:0}#sheet{flex:1;min-height:0;padding-top:14px;-webkit-overflow-scrolling:touch}
-header{padding-top:max(10px,env(safe-area-inset-top,0px));gap:8px}h1{font-size:22px}h1{width:auto}#set{display:block;order:1}header select{order:2;flex:1 1 120px;max-width:none}#edit{order:3}#add{order:4}header::before{content:'';order:1;flex:0 0 100%;height:0;margin:-4px 0;order:2}header button{padding:8px 12px}
+header{padding-top:max(6px,env(safe-area-inset-top,0px))}#set{display:grid}
 aside{display:none;position:fixed;inset:0;z-index:5;background:var(--red);overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 16px 0}
 aside.open{display:flex}#set-x{display:block;position:sticky;bottom:max(12px,env(safe-area-inset-bottom,0px));box-shadow:0 20px 0 20px var(--red);margin-bottom:12px;flex:none;min-height:50px}
 #stage{padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}#btns{flex-wrap:wrap;gap:2px 8px}#play{flex:2;width:auto}#next{flex:1}#more{flex:0 0 100%;justify-content:space-around}}
 @media(max-height:560px){#now{min-height:0}#btns{flex-wrap:nowrap}#more{flex:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
-<header><h1>Script rehearsal</h1>
+<header><h1><svg id="logo" viewBox="0 0 60 40" aria-hidden="true"><path d="M33 9h20a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-1v6l-7-6H33a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5z" fill="#ffdcdc"/><path d="M7 1h20a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H15l-7 6v-6H7a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5z" fill="#f0ff4d" stroke="#8c1024" stroke-width="2"/><g fill="none" stroke="#5e0817" stroke-width="3.600" stroke-linejoin="round"><path d="M21.800 9.200C20.800 7.400 19 6.700 17 6.700c-2.700 0-4.700 1.300-4.700 3.500 0 2.400 2.200 3 4.800 3.600 2.700.6 4.900 1.400 4.900 3.900 0 2.300-2.100 3.600-5 3.600-2.400 0-4.300-.9-5.300-2.900"/><path d="M39.500 29V15h5.700c2.700 0 4.300 1.500 4.300 3.900s-1.600 3.900-4.300 3.900h-5.700m5.500 0 5 6.200"/></g></svg><span class="sr">Script rehearsal</span></h1>
 <select id="lib" aria-label="Open script"></select>
-<button id="edit" class="line">Edit</button><button id="set" class="line">Settings</button><button id="add">Add script</button></header>
+<button id="edit" class="ico" title="Edit script"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/><path d="M14.500 6l3.500 3.500"/></svg><span class="sr">Edit script</span></button><button id="add" class="ico" title="Add script"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span class="sr">Add script</span></button><button id="set" class="ico" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.300 3h3.400l.6 2.600 1.700 1 2.600-.8 1.700 3-2 1.800v2l2 1.800-1.700 3-2.600-.8-1.700 1-.6 2.600h-3.400l-.6-2.600-1.700-1-2.600.8-1.700-3 2-1.800v-2l-2-1.800 1.700-3 2.600.8 1.700-1z"/><circle cx="12" cy="11.600" r="2.800"/></svg><span class="sr">Settings</span></button></header>
 <main>
 <section id="sheet" aria-label="Script"></section>
 <aside>
@@ -280,8 +280,14 @@ function spread(L,S,cost,skipL,skipS,maxRun=14){const N=L,M=S,D=Array.from({leng
   if(j<M)go(i,j+1,skipS(j),-1);if(i<N){go(i+1,j,skipL(i),0);for(let k=1;k<=maxRun&&j+k<=M;k++){const c=cost(i,j,j+k-1);if(c===null)break;go(i+1,j+k,c,k)}}}
  const asg=Array(M).fill(-1);let i=N,j=M;while(i||j){const k=B[i][j];if(k===-1){j--}else{i--;for(let q=0;q<k;q++)asg[--j]=i}}return{asg,cost:D[N][M]}}
 // Con transcripción: por las palabras dichas
-function byText(lines,segs,lang){const E=lines.map(l=>toks(l,lang)),W=segs.map(s=>toks(s.text||'',lang));
- return spread(lines.length,segs.length,(i,a,b)=>{let w=[];for(let q=a;q<=b;q++)w=w.concat(W[q]);if(w.length>E[i].length*2+6)return null;if(!w.length)return 3;const al=align(E[i],w,{strict:0,lang,fast:1}),ok=al.ops.filter(o=>o.op==='ok').length;return al.errs*.8-ok},()=>0,j=>W[j].length*.35).asg}
+function byText(lines,segs,lang){const E=lines.map(l=>toks(l,lang)),W=segs.map(s=>toks(s.text||'',lang)),M=new Map();
+ const same=(a,b)=>{if(a===b)return true;const k=a+'|'+b;let v=M.get(k);if(v===undefined)M.set(k,v=phon(a,lang)===phon(b,lang)||!NEG.has(a)&&!NEG.has(b)&&lev(a,b)<=Math.max(a.length,b.length)/3);return v};
+ // Al añadir un trozo se sigue desde la cuenta anterior en vez de comparar la línea entera otra vez
+ let row,n=0;
+ return spread(lines.length,segs.length,(i,a,b)=>{const e=E[i];if(a===b){n=0;row=e.map((_,k)=>(k+1)*.8);row.unshift(0)}
+  n+=W[b].length;if(n>e.length*2+6)return null;
+  for(const w of W[b]){let d=row[0];row[0]+=.8;for(let k=1;k<=e.length;k++){const u=row[k];row[k]=Math.min(d+(same(e[k-1].k,w.k)?-1:.8),u+.8,row[k-1]+.8);d=u}}
+  return n?row[e.length]:3},()=>0,j=>W[j].length*.35).asg}
 // Sin transcripción: por lo que debería durar cada línea y por los huecos
 function byTime(lines,segs,between){const E=lines.map(secs);let best=null;
  for(const k of [.75,.9,1.05,1.25,1.5]){const r=spread(lines.length,segs.length,(i,a,b)=>{let hole=0,big=0;for(let q=a+1;q<=b;q++){const g=segs[q].a-segs[q-1].b;hole+=Math.min(g,.7);big+=Math.max(0,g-.9)}
